@@ -164,6 +164,7 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - The scheduler anchors a week opened on Sunday to the following Monday's WAT schedule.
 
 ## Outstanding work
+- Implement the immunity winner's save-selection RPC and Edge Function after the event visibility rule is confirmed; Stage 5 currently writes the HOH and immunity winner but does not yet write `saved_housemate_user_id`.
 - Mount `GamePlayer` in the future housemate game route once the Next.js `apps/web/src/app` scaffold and `apps/web/package.json` exist. The supplied architecture specifies the target folder structure; the current repository does not yet contain the app route scaffold.
 - Add and run the full Vitest/TypeScript suite once the root test runner is agreed.
 - Add full RLS integration tests with authenticated admin/housemate users and end-to-end tests for scoring, no-repeat/backup, wager ties, task overrides and immunity-week state.
@@ -190,4 +191,4 @@ The SQL RPCs and private trigger helpers are listed above. Shared TypeScript exp
 24 catalogue entries (15 concepts) for the default 8-week season; 10-point correct-answer scoring; provisional speed-tap scoring/timing; 1–2 House Cred task rewards; Sunday week-opening anchor; Stage 6 consumes the stored wager chore/role perk.
 
 ### Open questions
-Confirm provisional scoring and House Cred values before production. The Next.js app route scaffold and `apps/web/package.json` are not yet in the repository. The game player is ready to be mounted when that app shell is created.
+Confirm provisional scoring and House Cred values before production. The Next.js app route scaffold and `apps/web/package.json` are not yet in the repository. The game player is ready to be mounted when that app shell is created. The immunity save-pick event visibility is still awaiting product confirmation before the save-selection endpoint is added.
