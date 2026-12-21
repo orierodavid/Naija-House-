@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(11);
 select has_table('public','entry_test_settings','settings table exists');
 select has_table('public','entry_test_results','results table exists');
 select ok((select relrowsecurity from pg_class where oid='public.entry_test_settings'::regclass),'settings RLS enabled');
@@ -9,4 +9,7 @@ select ok(not has_table_privilege('anon','public.entry_test_results','select'),'
 select ok(not has_table_privilege('authenticated','public.entry_test_results','insert'),'applicant cannot insert forged result');
 select ok(not has_function_privilege('authenticated','public.record_entry_test_result(uuid,uuid,jsonb,jsonb,public.trait_group,text)','execute'),'applicant cannot call service-only writer');
 select ok(has_function_privilege('service_role','public.record_entry_test_result(uuid,uuid,jsonb,jsonb,public.trait_group,text)','execute'),'service role can record result');
+select ok(not has_column_privilege('authenticated','public.entry_test_results','trait_scores','select'),'applicants cannot read hidden scoring metadata');
+select ok(has_table_privilege('service_role','public.entry_test_results','insert'),'edge service can store results');
+select ok(has_table_privilege('service_role','public.characters','select'),'edge service can read public character cards');
 select * from finish(); rollback;
