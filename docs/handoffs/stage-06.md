@@ -14,7 +14,7 @@
 
 ## Database objects
 Tables: `stage06_settings`, `pantry_items`, `pantry_prices`, `weekly_food_budgets`, `weekly_house_roles`, `chore_assignments`, `cooking_sessions`, `cooking_session_items`, `meal_viewer_ratings`.
-RPCs: `stage06_open_meal_judging`, `stage06_submit_meal_rating`, `stage06_finalize_meal_judging`, `stage06_record_chore_skip`, `stage06_excuse_chore`, `stage06_set_weekly_budget`, `stage06_create_cooking_session`, `stage06_assign_role`.
+RPCs: `stage06_open_meal_judging`, `stage06_submit_meal_rating`, `stage06_finalize_meal_judging`, `stage06_record_chore_skip`, `stage06_excuse_chore`, `stage06_set_weekly_budget`, `stage06_create_cooking_session`, `stage06_assign_role`, `stage06_hoh_choose_cook`, `stage06_wager_claim_role`, `stage06_randomize_remaining_roles`, `stage06_generate_daily_chores`, `stage06_complete_chore`.
 
 ## Stage 7 event contract
 Stage 6 emits `public.house_events` with `visibility='everyone'`:
@@ -31,8 +31,9 @@ Dev applied migrations:
 - `stage06_automatic_meal_judging_close`
 - `stage06_role_allocation_and_cred_floor`
 - `stage06_permissions_and_chore_cred_guard`
-- `stage06_role_allocation_and_cred_floor`
+- `stage06_permissions_and_chore_cred_guard`
 - `stage06_admin_override_and_authoritative_simulation`
+- `stage06_daily_chore_generation_and_completion`
 
 Repository SQL migration sources are split into:
 - `20261221213000_stage06_chores_cooking_viewer_judging.sql`
@@ -43,10 +44,10 @@ Repository SQL migration sources are split into:
 - `20261221213500_stage06_permissions_and_cooking_workflow.sql`
 - `20261221213600_stage06_cooking_session_budget_guard.sql`
 - `20261221213700_stage06_admin_override_and_authoritative_simulation.sql`
+- `20261221213800_stage06_daily_chore_generation.sql`
 
 The migration SQL files are the source snapshots to reconcile carefully before a clean production replay; the development project was iterated with apply_migration, so the migration names and timestamps in Supabase history are not identical to repository filenames.
 
-Repository migration snapshot: `supabase/migrations/20261221213000_stage06_chores_cooking_viewer_judging.sql` (must be reconciled with applied SQL before production merge).
 
 ## Known incomplete items / release blockers
 - The HOH can choose cook; wager winner can claim cleaner/shopper/waste manager; admin randomization fills remaining roles and warns when fewer than four active housemates. The HOH selection deadline and automatic random-cook fallback are not yet scheduled because no deadline time was approved. Admin overrides require a reason and are recorded as admin assignments.
@@ -73,5 +74,41 @@ No new secrets or Edge Functions were added. Existing server-only Supabase URL a
 - Budget consumption is charged when a cooking session is created.
 - Viewer rating edits overwrite their prior rating until the close timestamp.
 
-## Handoff status
-Stage 6 foundation deployed to dev, but implementation is partial and must not be merged as complete until blockers above are closed and tests pass.
+## HANDOFF SUMMARY
+
+### Tables
+- `stage06_settings`
+- `pantry_items`
+- `pantry_prices`
+- `weekly_food_budgets`
+- `weekly_house_roles`
+- `chore_assignments`
+- `cooking_sessions`
+- `cooking_session_items`
+- `meal_viewer_ratings`
+- Reuses Stage 4 `house_events` and Stage 5 `house_cred_ledger`; no duplicate chat or cred ledger.
+
+### Functions / RPCs
+- Meal judging: `stage06_open_meal_judging`, `stage06_submit_meal_rating`, `stage06_finalize_meal_judging`, private `stage06_finalize_expired_meals`.
+- Cooking: `stage06_create_cooking_session`.
+- Roles: `stage06_hoh_choose_cook`, `stage06_wager_claim_role`, `stage06_randomize_remaining_roles`, `stage06_assign_role`.
+- Chores: `stage06_generate_daily_chores`, `stage06_complete_chore`, `stage06_record_chore_skip`, `stage06_excuse_chore`.
+- Settings: `stage06_set_weekly_budget`; other settings are admin-editable rows in `stage06_settings`.
+
+### Endpoints
+- No new Edge Function endpoints. Authenticated clients call the listed Postgres RPCs. Service role is used only by the pg_cron worker through its private function.
+
+### Environment variables
+- No new Stage 6 environment variables or secrets.
+
+### Scheduled jobs
+- `stage06-finalize-meal-judging`, every minute.
+
+### Assumptions and open questions
+- Category averages are arithmetic means.
+- No HOH cook-selection deadline time was specified; automatic random-cook fallback cannot be scheduled until David confirms the deadline.
+- The frontend scaffold and test runner are absent on the inspected branch; UI is component-level scaffolding, not a fully connected app.
+- Admin screens, authenticated data hooks, browser E2E and full role/chore lifecycle tests remain open.
+
+### Final status
+Stage 6 database foundation, viewer judging timer backend, cron finalization, pantry seed, shared cooking simulation, component scaffolds and handoff are committed on the stage branch and deployed to development. This is **not production-complete** and must remain a draft PR until the release blockers above are closed and the SQL migration sequence is reconciled and tested on a clean database.
