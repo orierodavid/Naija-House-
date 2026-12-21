@@ -121,12 +121,12 @@ No new third-party secrets.
 - `supabase/tests/stage04_memory_guard.test.sql`: 8 pgTAP assertions — passed against `gist-house-dev`.
 - `supabase/tests/eviction-plan.test.ts`: Vitest test file covers 4, 6, 8, 10 and 7 weeks, nominee validation, warning flags and relationship thresholds. The expected schedules were independently checked; the Vitest file itself has not been executed because this repository does not yet have a root test-runner/package setup.
 - pgTAP was enabled in the dev database by the Stage 4 test-support migration.
-- Security advisors report no anonymous-accessible Stage 4 definer helpers. Remaining authenticated SECURITY DEFINER warnings are guarded admin/housemate RPCs with explicit authorization checks; review them again before production.
+- Security advisors report no anonymous-accessible Stage 4 definer helpers. The remaining 10 authenticated SECURITY DEFINER warnings include seven Stage 4 RPCs and three pre-existing Stage 2/3 RPCs; each Stage 4 RPC checks admin, active-housemate ownership, or service-role authorization in its body. Review them again before production.
 - Tests were run against the dev project via the Supabase SQL interface; no local CLI/CI test run is claimed.
 
 ## Deployment status
 - Supabase project: `gist-house-dev`, project ref `vuegfyycglkjmxmgvjuf`, region `eu-west-1`.
-- All ten Stage 4 migrations have been applied successfully.
+- All ten Stage 4 migration files have been applied successfully. During iteration, the stage04_house_engine_housemate_state_and_alliance_controls migration was applied twice; it uses CREATE OR REPLACE and safe privilege changes, so this created a duplicate migration-history entry but no duplicate schema objects.
 - Edge Functions `advance-season-week` (v1) and `record-house-event` (v2) are ACTIVE with JWT verification enabled.
 - No cron jobs are installed.
 - No Next.js app routes or admin UI are added; this stage is the backend engine and shared TypeScript logic.
