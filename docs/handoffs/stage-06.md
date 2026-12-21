@@ -36,6 +36,8 @@ Dev applied migrations:
 - `stage06_daily_chore_generation_and_completion`
 - `stage06_budget_write_lock_and_spend_serialization`
 - `stage06_excused_chore_cred_refund`
+- `stage06_hoh_cook_selection_window`
+- `stage06_cook_selection_permission_fix`
 
 Repository SQL migration sources are split into:
 - `20261221213000_stage06_chores_cooking_viewer_judging.sql`
@@ -48,7 +50,9 @@ Repository SQL migration sources are split into:
 - `20261221213700_stage06_admin_override_and_authoritative_simulation.sql`
 - `20261221213800_stage06_daily_chore_generation.sql`
 - `20261221213900_stage06_budget_write_lock_and_spend_serialization.sql`
-- `20261221214000_stage06_excused_chore_cred_refund.sql`\n- `20261221216000_stage06_hoh_cook_selection_window.sql`\n- `20261221216100_stage06_cook_selection_permission_fix.sql`
+- `20261221214000_stage06_excused_chore_cred_refund.sql`
+- `20261221216000_stage06_hoh_cook_selection_window.sql`
+- `20261221216100_stage06_cook_selection_permission_fix.sql`
 
 The migration SQL files are the source snapshots to reconcile carefully before a clean production replay; the development project was iterated with apply_migration, so the migration names and timestamps in Supabase history are not identical to repository filenames.
 
@@ -89,7 +93,8 @@ No new secrets or Edge Functions were added. Existing server-only Supabase URL a
 - `chore_assignments`
 - `cooking_sessions`
 - `cooking_session_items`
-- `meal_viewer_ratings`\n- `stage06_cook_selection_windows`
+- `meal_viewer_ratings`
+- `stage06_cook_selection_windows`
 - Reuses Stage 4 `house_events` and Stage 5 `house_cred_ledger`; no duplicate chat or cred ledger.
 
 ### Functions / RPCs
@@ -106,7 +111,8 @@ No new secrets or Edge Functions were added. Existing server-only Supabase URL a
 - No new Stage 6 environment variables or secrets.
 
 ### Scheduled jobs
-- `stage06-finalize-meal-judging`, every minute.\n- `stage06-cook-selection-timeout`, every 15 seconds.\n- `stage06-cook-selection-timeout`, every 15 seconds.
+- `stage06-finalize-meal-judging`, every minute.
+- `stage06-cook-selection-timeout`, every 15 seconds.
 
 ### Assumptions and open questions
 - Category averages are arithmetic means.
