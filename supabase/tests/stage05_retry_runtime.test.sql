@@ -120,7 +120,7 @@ insert into retry_test_output select ok(
      and housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
   'task is pending before submission'
 );
-do $
+do $block$
 declare v_assignment uuid;
 begin
   select id into v_assignment from public.weekly_task_assignments
@@ -128,7 +128,7 @@ begin
     and housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   perform public.stage05_submit_task(v_assignment,'{"done":true}'::jsonb);
   perform public.stage05_submit_task(v_assignment,'{"done":true}'::jsonb);
-end $;
+end $block$;
 insert into retry_test_output select ok(
   (select submission='{"done":true}'::jsonb and submitted_at is not null
    from public.weekly_task_assignments
