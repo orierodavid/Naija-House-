@@ -38,7 +38,7 @@ select ok(exists(select 1 from pg_constraint where conrelid='public.weekly_state
 select ok(to_regprocedure('public.stage05_admin_reuse_oldest_game(uuid,smallint,text,uuid)') is not null,'explicit oldest-used game reuse RPC exists');
 select ok((select relrowsecurity from pg_class where oid='public.game_actions'::regclass),'server-timed actions have RLS enabled');
 select ok(not has_table_privilege('authenticated','public.game_actions','INSERT'),'clients cannot forge server-timed game actions');
-select ok(to_regprocedure('public.stage05_record_game_action(uuid,uuid)') is not null,'server-timestamped action RPC exists');
+select ok(to_regprocedure('public.stage05_record_game_action(uuid,uuid,uuid)') is not null,'server-timestamped action RPC exists');
 select ok((select count(*)=24 from public.game_catalog where (public_config->>'duration_seconds')::integer between 30 and 240),'all games have bounded server durations');
 select ok(exists(select 1 from pg_trigger where tgrelid='public.season_weeks'::regclass and tgname='stage05_create_weekly_state_after_week'),'new weeks automatically receive weekly state');
 select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,5::smallint),'week 5 is not an immunity week');
