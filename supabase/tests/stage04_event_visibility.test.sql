@@ -7,7 +7,7 @@ values
 ('a1000000-0000-4000-8000-000000000003','authenticated','authenticated','stage4-admin@test.invalid','',now(),now(),now(),'{"role":"admin"}','{}')
 on conflict(id) do nothing;
 insert into public.seasons(id,name,phase,housemates_start,finalists)
-values('a2000000-0000-4000-8000-000000000001','RLS fixture','live',1,2);
+values('a2000000-0000-4000-8000-000000000001','RLS fixture','live',3,2);
 insert into public.character_assignments(season_id,character_id,user_id)
 select 'a2000000-0000-4000-8000-000000000001',c.id,'a1000000-0000-4000-8000-000000000001'
 from public.characters c where c.slug='ngozi-dont-test-me' and c.catalog_version=1;
