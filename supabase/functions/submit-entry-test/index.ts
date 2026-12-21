@@ -26,6 +26,6 @@ Deno.serve(async req=>{
   if(error)return reply({error:error.message.includes('Retake limit')?'You have used all available attempts.':error.message},error.message.includes('Retake limit')?409:400);
   const {data:character,error:cardError}=await admin.from('characters').select('id,slug,name,title,trait_group,chaos,charm,strategy,temper,crazy_part,catchphrase,catalog_version').eq('id',result.preferred_character_id).single();
   if(cardError||!character)return reply({error:'Result saved but character card unavailable.'},500);
-  return reply({result,character,attemptNumber:result.attempt_number});
+  return reply({result:{id:result.id,attemptNumber:result.attempt_number,preferredCharacterId:result.preferred_character_id},character,attemptNumber:result.attempt_number});
  }catch(e){return reply({error:e instanceof Error?e.message:'Unable to submit.'},400);}
 });
