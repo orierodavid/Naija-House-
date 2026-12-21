@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Content-Type":"application/json"};
-function stable(v:unknown):string { if(Array.isArray(v)) return "["+v.map(stable).join(",")+"]"; if(v&&typeof v==="object") return "{"+Object.keys(v as object).sort().map(k=>JSON.stringify(k)+":"+stable((v as Record<string,unknown>)[k])).join(",")+"}"; return JSON.stringify(v); }
+function stable(v:unknown):string { if(Array.isArray(v)) return "["+v.map(stable).join(",")+"]"; if(v&&typeof v==="object") return "{"+Object.keys(v as object).sort().map(k=>JSON.stringify(k)+":"+stable((v as Record<string,unknown>)[k])).join(",")+"}"; return JSON.stringify(v) ?? "undefined"; }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  if(req.method!=="POST") return new Response(JSON.stringify({error:"POST required"}),{status:405,headers:cors});
