@@ -7,7 +7,7 @@
 - Stage 5 database migrations applied to dev.
 - Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
 - Minute scheduler installed and active.
-- 23 Stage 5 pgTAP assertions passed.
+- 27 Stage 5 pgTAP assertions passed, including explicit checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
 - TypeScript tests are authored but not executed: the repository base currently has no root `package.json`, TypeScript config, or test runner.
 - No Stage 5 PR opened yet. The mobile UI shell still needs to be integrated into the repository's agreed frontend structure.
 
@@ -17,7 +17,7 @@
 - Wager records both entered and skipped housemates. Highest score wins; lowest valid entrant loses. No entrants or one entrant means no contest. Top/bottom ties get a 60-second tiebreaker; if still tied, an admin chooses only from the housemates still tied, with a reason logged. Week advancement is blocked until the tie is decided.
 - Wager winner perk choices: one cosmetic, one assigned-chore swap, or choose cleaner/shopper/waste-manager role. Loser receives an extra chore. No wager output is wired into ratings, votes, immunity, nominations or eviction.
 - Individual tasks only: one per active housemate on Wednesday and Thursday, from an admin-editable bubble-safe task library. Assignment, deadline, submission and result are separate fields. Admin review/override is event-logged; an override reason is required when changing a previously reviewed result. House Cred is the only task reward.
-- Stage 4 weekly-state column names are retained: `hoh_user_id`, `immunity_winner_user_id`, `saved_housemate_user_id`. The HOH winner is always stored in `hoh_user_id`; in immunity weeks the same user is also stored in `immunity_winner_user_id`. The database check requires equality and the trigger restricts the immunity field to configured immunity weeks. A new week automatically receives a weekly_state row.
+- Stage 4 weekly-state column names are retained: `hoh_user_id`, `immunity_winner_user_id`, `saved_housemate_user_id`. The HOH winner is always stored in `hoh_user_id`; in immunity weeks the same user is also stored in `immunity_winner_user_id`. The database check requires equality and the trigger restricts the immunity field to the configured weeks immediately before the finale (weeks 6–7 of an eight-week season). A new week automatically receives a weekly_state row.
 - Monday HOH, Tuesday wager and Wednesday/Thursday task releases default to 17:30 WAT. Wednesday/Thursday deadlines default to 23:59 WAT on the same day. Schedule values are stored as WAT settings and converted to UTC timestamptz for scheduled records. The Thursday deadline is validated against Friday nominations.
 - The scheduler runs every minute; game slots and task slots are independent. Existing Stage 4 schedule keys `monday_hoh`, `tuesday_wager`, and `friday_nominations` are preserved.
 
@@ -67,6 +67,7 @@ Private game answer keys are admin/service-role only. Attempts and timed actions
 18. `202612220170_stage05_schedule_defaults_and_week_anchor.sql`
 19. `202612220180_stage05_admin_tie_candidate_guard.sql`
 20. `202612220190_stage05_wager_entry_window.sql`
+21. `202612220200_stage05_immunity_week_boundary_fix.sql`
 
 ## SQL functions and triggers
 Core RPCs:
@@ -120,7 +121,7 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - The scheduler converts WAT schedule slots to UTC instants. It creates game sessions and individual task assignments independently.
 
 ## Tests
-- `supabase/tests/stage05_games.test.sql`: 23 pgTAP assertions passed against `gist-house-dev`.
+- `supabase/tests/stage05_games.test.sql`: 27 pgTAP assertions passed against `gist-house-dev`.
 - `supabase/tests/stage05_game_catalog.test.ts`: authored, not executed.
 - The Vitest test runner is not yet configured in the repository.
 - No real season/user gameplay fixture has been run end-to-end yet. There are currently no Stage 5 game sessions in the dev database; the game pool is initialized per season by calling `stage05_initialize_game_pool(p_season_id)`.
