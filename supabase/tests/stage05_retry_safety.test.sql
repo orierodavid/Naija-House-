@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(15);
 
 select ok(
   exists(select 1 from information_schema.columns
@@ -18,6 +18,18 @@ select ok(
 select ok(
   to_regprocedure('public.stage05_record_game_action(uuid,uuid)') is null,
   'old timed-action RPC without an idempotency key is removed'
+);
+select ok(
+  not has_function_privilege('anon','public.stage05_record_game_action(uuid,uuid,uuid)','EXECUTE'),
+  'anonymous users cannot execute the privileged timed-action RPC'
+);
+select ok(
+  not has_function_privilege('authenticated','public.stage05_record_game_action(uuid,uuid,uuid)','EXECUTE'),
+  'authenticated users cannot execute the privileged timed-action RPC directly'
+);
+select ok(
+  has_function_privilege('service_role','public.stage05_record_game_action(uuid,uuid,uuid)','EXECUTE'),
+  'service role can execute the timed-action RPC'
 );
 select ok(
   position('if found then return v_attempt; end if' in pg_get_functiondef('public.stage05_start_attempt(uuid,uuid)'::regprocedure))>0,
