@@ -26,7 +26,7 @@
 - [x] Shared TypeScript game catalogue and runtime.
 - [x] Shared task/wager types.
 - [x] Edge Functions deployed with JWT verification.
-- [x] 23 pgTAP assertions passed in dev.
+- [x] 32 pgTAP assertions passed in dev.
 - [ ] Vitest/TypeScript tests run after root test tooling is agreed.
 - [ ] Full authenticated-user gameplay integration test.
 - [ ] Mobile-first React game shell integrated after repository structure is supplied.
