@@ -18,6 +18,7 @@ export interface GameStartPayload {
   attemptId: string;
   challenge: Readonly<Record<string, unknown>>;
   serverStartedAt: string;
+  attemptStatus: "started" | "submitted" | "absent" | "invalid";
   serverDeadline: string;
 }
 
@@ -43,5 +44,5 @@ export interface GamePlayerProps {
   };
   onStartAttempt: () => Promise<GameStartPayload>;
   onSubmitAttempt: (attemptId: string, answers: GameAnswers) => Promise<GameSubmissionResult>;
-  onRecordAction?: (attemptId: string) => Promise<TimedActionResult>;
+  onRecordAction?: (attemptId: string, clientActionId: string) => Promise<TimedActionResult>;
 }
