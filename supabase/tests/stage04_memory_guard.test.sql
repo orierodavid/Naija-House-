@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(8);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at,raw_app_meta_data,raw_user_meta_data)
 values
 ('b1000000-0000-4000-8000-000000000001','authenticated','authenticated','memory-owner@test.invalid','',now(),now(),now(),'{"role":"housemate"}','{}'),
