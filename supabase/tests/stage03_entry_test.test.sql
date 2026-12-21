@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(13);
 select has_table('public','entry_test_settings','settings table exists');
 select has_table('public','entry_test_results','results table exists');
 select ok((select relrowsecurity from pg_class where oid='public.entry_test_settings'::regclass),'settings RLS enabled');
@@ -12,4 +12,6 @@ select ok(has_function_privilege('service_role','public.record_entry_test_result
 select ok(not has_column_privilege('authenticated','public.entry_test_results','trait_scores','select'),'applicants cannot read hidden scoring metadata');
 select ok(has_table_privilege('service_role','public.entry_test_results','insert'),'edge service can store results');
 select ok(has_table_privilege('service_role','public.characters','select'),'edge service can read public character cards');
+select ok(not has_table_privilege('service_role','public.entry_test_results','update'),'result history cannot be updated by service role');
+select ok(not has_table_privilege('service_role','public.entry_test_results','delete'),'result history cannot be deleted by service role');
 select * from finish(); rollback;
