@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(25);
 select has_table('public','stage06_settings','settings table exists');
 select has_table('public','pantry_items','pantry catalog exists');
 select has_table('public','pantry_prices','pantry prices exist');
@@ -18,5 +18,12 @@ select ok((select relrowsecurity from pg_class where oid='public.chore_assignmen
 select ok((select relrowsecurity from pg_class where oid='public.cooking_sessions'::regclass),'sessions RLS enabled');
 select ok((select relrowsecurity from pg_class where oid='public.cooking_session_items'::regclass),'items RLS enabled');
 select ok((select relrowsecurity from pg_class where oid='public.meal_viewer_ratings'::regclass),'ratings RLS enabled');
+select has_table('public','stage06_cook_selection_windows','HOH cook selection window table exists');
+select ok((select relrowsecurity from pg_class where oid='public.stage06_cook_selection_windows'::regclass),'cook selection window RLS enabled');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.weekly_state'::regclass and tgname='stage06_open_cook_selection_after_hoh' and not tgisinternal),'HOH confirmation opens a cook selection window');
+select ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='stage06_process_expired_cook_selections'),'private timeout processor exists');
+select ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='stage06_choose_cook'),'private HOH choice helper exists');
+select ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='stage06_hoh_choose_cook' and not p.prosecdef),'public HOH RPC remains security invoker');
+select ok(exists(select 1 from cron.job where jobname='stage06-cook-selection-timeout' and schedule='15 seconds' and active),'cook fallback cron is active every 15 seconds');
 select * from finish();
 rollback;
