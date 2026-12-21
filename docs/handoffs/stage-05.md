@@ -76,6 +76,8 @@ Private game answer keys are admin/service-role only. Attempts and timed actions
 23. `202612220220_stage05_distinct_backup_game.sql`
 24. `202612220230_stage05_live_game_capacity_guard.sql`
 25. `202612220240_stage05_enabled_backup_filter.sql`
+26. `202612220250_stage05_retry_safety.sql`
+27. `202612220260_stage05_retry_rpc_grants.sql`
 
 ## SQL functions and triggers
 Core RPCs:
