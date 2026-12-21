@@ -1,0 +1,40 @@
+name: Stage 6 clean database replay
+
+on:
+  push:
+    branches: [stage-06-chores-cooking]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/stage06-db-replay.yml"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/stage06-db-replay.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  clean-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+
+      - name: Start clean local Supabase stack
+        run: supabase start
+
+      - name: Replay every migration on an empty database
+        run: supabase db reset --local --yes
+
+      - name: Run SQL database tests
+        run: supabase test db --local
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
