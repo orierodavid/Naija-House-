@@ -120,6 +120,9 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - pg_cron is enabled in the dev project.
 - The scheduler converts WAT schedule slots to UTC instants. It creates game sessions and individual task assignments independently.
 
+## Security review
+- Supabase security advisor reported 0 critical issues. There are 19 warning-level issues across the project, including Stage 5 SECURITY DEFINER RPCs that enforce admin/owner checks and use an empty search path; re-review before production.
+
 ## Tests
 - `supabase/tests/stage05_games.test.sql`: 27 pgTAP assertions passed against `gist-house-dev`.
 - `supabase/tests/stage05_game_catalog.test.ts`: authored, not executed.
