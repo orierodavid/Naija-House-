@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(32);
 insert into public.seasons(id,name,season_weeks,housemates_start,finalists,immunity_weeks)
 values('11111111-1111-1111-1111-111111111111'::uuid,'Stage 5 test season',8,15,5,2);
 insert into auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -48,6 +48,7 @@ select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111
 select ok((select hoh_user_id=immunity_winner_user_id from public.weekly_state where season_id='11111111-1111-1111-1111-111111111111' and week_number=6),'same HOH/immunity winner is accepted in week 6');
 select throws_ok($q$update public.weekly_state set hoh_user_id='22222222-2222-2222-2222-222222222222',immunity_winner_user_id='22222222-2222-2222-2222-222222222222' where season_id='11111111-1111-1111-1111-111111111111' and week_number=5$q$,'23514',null,'immunity winner is rejected in week 5');
 select throws_ok($q$update public.weekly_state set immunity_winner_user_id='33333333-3333-3333-3333-333333333333' where season_id='11111111-1111-1111-1111-111111111111' and week_number=6$q$,'23514',null,'immunity winner must equal HOH');
+select throws_ok($q$update public.weekly_state set immunity_winner_user_id=null where season_id='11111111-1111-1111-1111-111111111111' and week_number=6$q$,'23514',null,'immunity week cannot have an HOH without the matching immunity winner');
 select throws_ok($q$update public.weekly_state set hoh_user_id='22222222-2222-2222-2222-222222222222',immunity_winner_user_id='22222222-2222-2222-2222-222222222222' where season_id='11111111-1111-1111-1111-111111111111' and week_number=8$q$,'23514',null,'finale week 8 rejects immunity winner');
 select * from finish();
 rollback;
