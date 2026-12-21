@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(12);
 
 insert into public.seasons(id,name,season_weeks,housemates_start,finalists,immunity_weeks)
 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Retry safety test',4,15,5,1);
@@ -36,6 +36,11 @@ from public.game_catalog where slug='speed-tap-01';
 insert into public.game_sessions(season_id,week_number,session_type,game_id,status,opens_at,closes_at)
 select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'wager',id,'open',now()-interval '1 minute',now()+interval '10 minutes'
 from public.game_catalog where slug='market-maths-01';
+
+insert into public.weekly_task_assignments(season_id,week_number,housemate_user_id,task_id,release_day,assignment,deadline_at)
+select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+       t.id,current_date,jsonb_build_object('task_id',t.id),now()+interval '1 hour'
+from public.task_catalog t where t.enabled order by t.created_at limit 1;
 
 select set_config('request.jwt.claim.role','service_role',true);
 
@@ -106,6 +111,26 @@ select lives_ok(
   $$select public.stage05_enter_wager(s.id,'entered') from public.game_sessions s
     where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.session_type='wager'$$,
   'repeated identical wager choice succeeds'
+);
+
+select lives_ok(
+  $select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
+    from public.weekly_task_assignments a
+    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$,
+  'first task submission is recorded'
+);
+select lives_ok(
+  $select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
+    from public.weekly_task_assignments a
+    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$,
+  'repeated identical task submission succeeds'
+);
+select is(
+  (select count(*)::integer from public.weekly_task_assignments
+   where season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+     and housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and submitted_at is not null),
+  1,
+  'repeated task submission leaves one submitted assignment'
 );
 
 select * from finish();
