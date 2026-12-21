@@ -88,7 +88,7 @@ grant select, insert, update, delete on public.character_assignments to authenti
 revoke all on public.character_assignments from anon;
 
 -- Private helper checks assignment ownership without exposing assignment rows.
-create schema private;
+create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to anon, authenticated;
 
