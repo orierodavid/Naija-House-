@@ -1,0 +1,34 @@
+begin;
+select plan(20);
+
+select has_table('public','seasons','seasons exists');
+select has_table('public','season_weeks','season_weeks exists');
+select has_table('public','housemates','housemates exists');
+select has_table('public','weekly_state','weekly_state exists');
+select has_table('public','house_events','house_events exists');
+select has_table('public','housemate_mood','mood scores exist');
+select has_table('public','housemate_relationships','directional relationships exist');
+select has_table('public','house_alliances','alliances exist');
+select has_table('public','housemate_weekly_memories','AI memories exist');
+select has_table('public','house_adjustment_rules','editable adjustment table exists');
+
+select is((select count(*)::int from public.house_adjustment_rules),14,'fourteen default adjustment rules seeded');
+select ok((select bool_and(relrowsecurity) from pg_class where oid in (
+ 'public.seasons'::regclass,'public.season_weeks'::regclass,'public.housemates'::regclass,
+ 'public.weekly_state'::regclass,'public.house_events'::regclass,'public.housemate_mood'::regclass,
+ 'public.housemate_relationships'::regclass,'public.house_adjustment_rules'::regclass,
+ 'public.house_alliances'::regclass,'public.house_alliance_members'::regclass,
+ 'public.housemate_weekly_memories'::regclass,'public.season_advance_requests'::regclass
+)),'RLS enabled on all Stage 4 tables');
+select ok(not has_table_privilege('authenticated','public.housemate_mood','select'),'authenticated has no mood table privilege');
+select ok(not has_table_privilege('authenticated','public.housemate_relationships','select'),'authenticated has no relationship table privilege');
+select ok(not has_table_privilege('authenticated','public.housemate_weekly_memories','select'),'authenticated has no AI memory table privilege');
+select ok(not has_table_privilege('authenticated','public.season_advance_requests','insert'),'authenticated cannot forge scheduler receipts');
+select ok(not has_table_privilege('authenticated','public.house_events','delete'),'events cannot be deleted by authenticated users');
+select ok(not has_table_privilege('authenticated','public.house_events','update'),'events cannot be edited by authenticated users');
+select ok(has_function('public','advance_season_week',array['uuid','uuid','boolean','text','text']),'idempotent advance RPC exists');
+select ok(has_function('public','record_house_event',array['uuid','smallint','text','public.house_event_visibility','uuid','text','uuid','jsonb']),'event recorder exists');
+select ok(has_function('public','set_alliance_membership',array['uuid','uuid','text','boolean']),'alliance membership RPC exists');
+
+select * from finish();
+rollback;
