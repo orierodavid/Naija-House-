@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(31);
 insert into public.seasons(id,name,season_weeks,housemates_start,finalists,immunity_weeks)
 values('11111111-1111-1111-1111-111111111111'::uuid,'Stage 5 test season',8,15,5,2);
 select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
@@ -29,5 +29,9 @@ select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111
 select ok(public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,6::smallint),'week 6 is an immunity week');
 select ok(public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,7::smallint),'week 7 is an immunity week');
 select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,8::smallint),'finale week 8 is not an immunity week');
+select ok((select hoh_user_id=immunity_winner_user_id from public.weekly_state where season_id='11111111-1111-1111-1111-111111111111' and week_number=6),'same HOH/immunity winner is accepted in week 6');
+select throws_ok($update public.weekly_state set hoh_user_id='22222222-2222-2222-2222-222222222222',immunity_winner_user_id='22222222-2222-2222-2222-222222222222' where season_id='11111111-1111-1111-1111-111111111111' and week_number=5$,'23514',null,'immunity winner is rejected in week 5');
+select throws_ok($update public.weekly_state set immunity_winner_user_id='33333333-3333-3333-3333-333333333333' where season_id='11111111-1111-1111-1111-111111111111' and week_number=6$,'23514',null,'immunity winner must equal HOH');
+select throws_ok($update public.weekly_state set hoh_user_id='22222222-2222-2222-2222-222222222222',immunity_winner_user_id='22222222-2222-2222-2222-222222222222' where season_id='11111111-1111-1111-1111-111111111111' and week_number=8$,'23514',null,'finale week 8 rejects immunity winner');
 select * from finish();
 rollback;
