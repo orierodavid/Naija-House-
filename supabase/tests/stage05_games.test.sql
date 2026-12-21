@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(18);
 select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
 select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
 select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
@@ -14,5 +14,9 @@ select ok(to_regprocedure('public.stage05_start_attempt(uuid,uuid)') is not null
 select ok(to_regprocedure('public.stage05_submit_attempt(uuid,jsonb,integer,integer)') is not null,'server scoring submission RPC exists');
 select ok(to_regprocedure('public.stage05_finalize_hoh(uuid)') is not null and to_regprocedure('public.stage05_finalize_wager(uuid)') is not null,'HOH and wager finalizers exist');
 select ok(exists(select 1 from cron.job where jobname='gist-house-stage05-scheduler' and active),'minute scheduler job is active');
+select ok((select relrowsecurity from pg_class where oid='public.stage05_admin_alerts'::regclass),'admin alerts have RLS enabled');
+select ok(exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='stage05_admin_alerts'),'admin alerts are published to Realtime');
+select ok(exists(select 1 from pg_constraint where conrelid='public.weekly_state'::regclass and conname='weekly_state_immunity_winner_matches_hoh'),'immunity winner must match the HOH');
+select ok(to_regprocedure('public.stage05_admin_reuse_oldest_game(uuid,smallint,text,uuid)') is not null,'explicit oldest-used game reuse RPC exists');
 select * from finish();
 rollback;
