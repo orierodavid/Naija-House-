@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(22);
 select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
 select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
 select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
@@ -21,5 +21,7 @@ select ok(to_regprocedure('public.stage05_admin_reuse_oldest_game(uuid,smallint,
 select ok((select relrowsecurity from pg_class where oid='public.game_actions'::regclass),'server-timed actions have RLS enabled');
 select ok(not has_table_privilege('authenticated','public.game_actions','INSERT'),'clients cannot forge server-timed game actions');
 select ok(to_regprocedure('public.stage05_record_game_action(uuid,uuid)') is not null,'server-timestamped action RPC exists');
+select ok((select count(*)=24 from public.game_catalog where (public_config->>'duration_seconds')::integer between 30 and 240),'all games have bounded server durations');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.season_weeks'::regclass and tgname='stage05_create_weekly_state_after_week'),'new weeks automatically receive weekly state');
 select * from finish();
 rollback;
