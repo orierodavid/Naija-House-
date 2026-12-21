@@ -24,8 +24,8 @@ export function CookSelectionPanel({window,viewerUserId,activeHousemates,onChoos
  const [result,setResult]=useState<{status:CookSelectionStatus;cook_user_id?:string|null}|null>(null);
  const [error,setError]=useState("");
  useEffect(()=>{
-  const timer=window.setInterval(()=>setNow(Date.now()),1000);
-  return ()=>window.clearInterval(timer);
+  const timer=setInterval(()=>setNow(Date.now()),1000);
+  return ()=>clearInterval(timer);
  },[]);
  const remaining=useMemo(()=>cookSelectionSecondsRemaining(window.closesAt,now),[window.closesAt,now]);
  const effectiveStatus=result?.status??window.status;
