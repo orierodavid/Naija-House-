@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(26);
 select has_table('public','stage06_settings','settings table exists');
 select has_table('public','pantry_items','pantry catalog exists');
 select has_table('public','pantry_prices','pantry prices exist');
@@ -25,5 +25,6 @@ select ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronames
 select ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='stage06_choose_cook'),'private HOH choice helper exists');
 select ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='stage06_hoh_choose_cook' and not p.prosecdef),'public HOH RPC remains security invoker');
 select ok(exists(select 1 from cron.job where jobname='stage06-cook-selection-timeout' and schedule='15 seconds' and active),'cook fallback cron is active every 15 seconds');
+select ok(position('v_active_count < 4' in pg_get_functiondef('private.stage06_assign_random_cook(uuid,smallint)'::regprocedure)) > 0,'random fallback defers to admin when fewer than four housemates remain');
 select * from finish();
 rollback;
