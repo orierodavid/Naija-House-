@@ -57,7 +57,7 @@ grant execute on function public.create_house_alliance(uuid,text,uuid[]) to auth
 create or replace function public.set_alliance_membership(p_alliance_id uuid,p_housemate_id uuid,p_action text,p_override boolean default false)
 returns void language plpgsql security definer set search_path=''
 as $$
-declare a public.house_alliances; v_actor uuid:=auth.uid(); v_target_user uuid; v_count integer; v_event_type text; r public.house_adjustment_rules;
+declare a public.house_alliances; v_actor uuid:=auth.uid(); v_target_user uuid; v_count integer; v_event_type text; r public.house_adjustment_rules; v_old_alliance uuid;
 begin
  select * into a from public.house_alliances where id=p_alliance_id for update;
  if not found then raise exception using errcode='P0002',message='Alliance not found'; end if;
@@ -70,10 +70,13 @@ begin
    if v_count>=4 then raise exception using errcode='22023',message='Alliance maximum is four members'; end if;
    if exists(select 1 from public.house_alliance_members where housemate_id=p_housemate_id and left_at is null) then
      if not (coalesce(public.is_admin(),false) and p_override) then raise exception using errcode='23505',message='Housemate already belongs to an active alliance'; end if;
+     select alliance_id into v_old_alliance from public.house_alliance_members where housemate_id=p_housemate_id and left_at is null limit 1;
      update public.house_alliance_members set left_at=now() where housemate_id=p_housemate_id and left_at is null;
-     for v_target_user in select h.user_id from public.house_alliance_members m join public.housemates h on h.id=m.housemate_id where m.housemate_id<>p_housemate_id and m.left_at is null loop
-       select count(*) into v_count from public.house_alliance_members m join public.housemates h on h.id=m.housemate_id where m.alliance_id=(select alliance_id from public.house_alliance_members where housemate_id=p_housemate_id order by joined_at desc limit 1) and m.left_at is null;
-     end loop;
+     select count(*) into v_count from public.house_alliance_members where alliance_id=v_old_alliance and left_at is null;
+     if v_count<2 then
+       update public.house_alliance_members set left_at=now() where alliance_id=v_old_alliance and left_at is null;
+       update public.house_alliances set is_active=false where id=v_old_alliance;
+     end if;
    end if;
    insert into public.house_alliance_members(alliance_id,housemate_id) values(p_alliance_id,p_housemate_id);
    v_event_type:='alliance_joined';
