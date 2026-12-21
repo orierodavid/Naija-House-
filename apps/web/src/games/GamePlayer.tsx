@@ -53,6 +53,7 @@ export default function GamePlayer(props: GamePlayerProps) {
   const [error, setError] = useState("");
   const [lastTap, setLastTap] = useState<string>("");
   const [playStartedAt, setPlayStartedAt] = useState<number | null>(null);
+  const [memoryPhase, setMemoryPhase] = useState<"show" | "recall">("show");
 
   const questions = useMemo(() => records(challenge.questions), [challenge.questions]);
   const sceneA = useMemo(() => strings(challenge.scene_a), [challenge.scene_a]);
@@ -61,6 +62,16 @@ export default function GamePlayer(props: GamePlayerProps) {
   const signals = useMemo(() => strings(challenge.signals), [challenge.signals]);
   const categories = useMemo(() => strings(challenge.categories), [challenge.categories]);
   const pattern = useMemo(() => strings(challenge.pattern), [challenge.pattern]);
+
+  useEffect(() => {
+    if (phase !== "play" || game.engineKey !== "memory" || memoryPhase !== "show") return;
+    const displaySeconds = typeof challenge.display_seconds === "number" ? challenge.display_seconds : 7;
+    const timer = window.setTimeout(() => {
+      setOrder((current) => current.length > 1 ? [...current.slice(1), current[0]] : current);
+      setMemoryPhase("recall");
+    }, Math.max(3, Math.min(displaySeconds, 15)) * 1000);
+    return () => window.clearTimeout(timer);
+  }, [phase, game.engineKey, memoryPhase, challenge.display_seconds]);
 
   useEffect(() => {
     if (phase !== "play") return;
@@ -87,6 +98,8 @@ export default function GamePlayer(props: GamePlayerProps) {
   }
   function startPlaying() {
     setPlayStartedAt(Date.now());
+    setOrder(initialOrder(challenge));
+    setMemoryPhase("show");
     setPhase("play");
     setError("");
   }
@@ -180,9 +193,9 @@ export default function GamePlayer(props: GamePlayerProps) {
                   <label key={id} className="grid gap-2 rounded-xl border p-3 text-sm">
                     <span className="font-semibold">{String(question.prompt ?? "Your answer")}</span>
                     <input
-                      inputMode={game.engineKey === "quick-maths" || game.engineKey === "price-check" ? "decimal" : "text"}
+                      inputMode={game.engineKey === "quick-maths" || (game.engineKey === "price-check" && !String(question.prompt ?? "").toLowerCase().includes("which")) ? "decimal" : "text"}
                       value={String(answers[id] ?? "")}
-                      onChange={(event) => setAnswer(id, game.engineKey === "quick-maths" || game.engineKey === "price-check" ? Number(event.target.value) : event.target.value)}
+                      onChange={(event) => setAnswer(id, game.engineKey === "quick-maths" || (game.engineKey === "price-check" && !String(question.prompt ?? "").toLowerCase().includes("which")) ? Number(event.target.value) : event.target.value)}
                       className="min-h-12 rounded-lg border px-3 text-base"
                       aria-label={"Answer " + (index + 1)}
                     />
@@ -208,14 +221,23 @@ export default function GamePlayer(props: GamePlayerProps) {
 
           {(game.engineKey === "memory" || game.engineKey === "logic-grid" || game.engineKey === "route-planning" || game.engineKey === "queue-logic" || game.engineKey === "prioritisation") && (
             <div className="grid gap-2">
-              <p className="text-sm font-semibold">Put these in the correct order. Use the arrows to move an item.</p>
-              {order.map((item, index) => (
-                <div key={item} className="flex min-h-12 items-center gap-2 rounded-xl border p-2">
-                  <span className="min-w-0 flex-1 text-sm">{index + 1}. {item}</span>
-                  <button type="button" aria-label={"Move " + item + " up"} disabled={index === 0} onClick={() => moveItem(index, -1)} className="min-h-10 min-w-10 rounded-lg border disabled:opacity-30">↑</button>
-                  <button type="button" aria-label={"Move " + item + " down"} disabled={index === order.length - 1} onClick={() => moveItem(index, 1)} className="min-h-10 min-w-10 rounded-lg border disabled:opacity-30">↓</button>
-                </div>
-              ))}
+              <p className="text-sm font-semibold">
+                {game.engineKey === "memory" && memoryPhase === "show" ? "Memorise this order. It will be hidden shortly." : "Put these in the correct order. Use the arrows to move an item."}
+              </p>
+              {order.map((item, index) => {
+                const switchRow = records(challenge.switches).find((row) => String(row.id ?? row.label) === item);
+                const personRow = records(challenge.people).find((row) => String(row.name ?? "") === item);
+                const display = switchRow ? String(switchRow.label ?? item) : personRow ? item + " (ticket " + String(personRow.ticket ?? "?") + ")" : item;
+                return (
+                  <div key={item} className="flex min-h-12 items-center gap-2 rounded-xl border p-2">
+                    <span className="min-w-0 flex-1 text-sm">{index + 1}. {display}</span>
+                    {!(game.engineKey === "memory" && memoryPhase === "show") && <>
+                      <button type="button" aria-label={"Move " + item + " up"} disabled={index === 0} onClick={() => moveItem(index, -1)} className="min-h-10 min-w-10 rounded-lg border disabled:opacity-30">↑</button>
+                      <button type="button" aria-label={"Move " + item + " down"} disabled={index === order.length - 1} onClick={() => moveItem(index, 1)} className="min-h-10 min-w-10 rounded-lg border disabled:opacity-30">↓</button>
+                    </>}
+                  </div>
+                );
+              })}
             </div>
           )}
 
