@@ -114,17 +114,27 @@ insert into retry_test_output select lives_ok(
   'repeated identical wager choice succeeds'
 );
 
-insert into retry_test_output select lives_ok(
-  $q$select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
-    from public.weekly_task_assignments a
-    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb$q$,
-  'first task submission is recorded'
+insert into retry_test_output select ok(
+  (select submitted_at is null and result='pending' from public.weekly_task_assignments
+   where season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+     and housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+  'task is pending before submission'
 );
-insert into retry_test_output select lives_ok(
-  $q$select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
-    from public.weekly_task_assignments a
-    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb$q$,
-  'repeated identical task submission succeeds'
+do $
+declare v_assignment uuid;
+begin
+  select id into v_assignment from public.weekly_task_assignments
+  where season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    and housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  perform public.stage05_submit_task(v_assignment,'{"done":true}'::jsonb);
+  perform public.stage05_submit_task(v_assignment,'{"done":true}'::jsonb);
+end $;
+insert into retry_test_output select ok(
+  (select submission='{"done":true}'::jsonb and submitted_at is not null
+   from public.weekly_task_assignments
+   where season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+     and housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+  'same task submission is retained after retry'
 );
 insert into retry_test_output select is(
   (select count(*)::integer from public.weekly_task_assignments
