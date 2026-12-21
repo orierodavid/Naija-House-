@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(20);
 select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
 select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
 select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
@@ -18,5 +18,8 @@ select ok((select relrowsecurity from pg_class where oid='public.stage05_admin_a
 select ok(exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='stage05_admin_alerts'),'admin alerts are published to Realtime');
 select ok(exists(select 1 from pg_constraint where conrelid='public.weekly_state'::regclass and conname='weekly_state_immunity_winner_matches_hoh'),'immunity winner must match the HOH');
 select ok(to_regprocedure('public.stage05_admin_reuse_oldest_game(uuid,smallint,text,uuid)') is not null,'explicit oldest-used game reuse RPC exists');
+select ok((select relrowsecurity from pg_class where oid='public.game_actions'::regclass),'server-timed actions have RLS enabled');
+select ok(not has_table_privilege('authenticated','public.game_actions','INSERT'),'clients cannot forge server-timed game actions');
+select ok(to_regprocedure('public.stage05_record_game_action(uuid,uuid)') is not null,'server-timestamped action RPC exists');
 select * from finish();
 rollback;
