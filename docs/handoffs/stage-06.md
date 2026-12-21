@@ -74,6 +74,7 @@ No new secrets or Edge Functions were added. Existing server-only Supabase URL a
 
 ## Scheduled jobs
 - `stage06-finalize-meal-judging`: pg_cron every minute; closes expired viewer meal judging sessions, calculates category averages and writes the public house event.
+- `stage06-cook-selection-timeout`: pg_cron every 15 seconds; assigns a random active cook after the five-minute HOH window expires.
 
 ## Assumptions
 - Meal category totals are arithmetic averages, not weighted.
