@@ -12,7 +12,7 @@ import { MealResultCard } from "../cooking/MealResultCard";
 
 type HouseRole = "cook" | "cleaner" | "shopper" | "waste_manager";
 type Session = {id:string;dish_name:string;portions:number;spent_ngn:number;budget_snapshot_ngn:number;status:string;judging_opens_at:string|null;judging_closes_at:string|null;final_scores:any;verdict:string|null};
-type Chore = {id:string;chore_key:string;chore_date:string;status:string;excuse_reason:string|null;role:string};
+type Chore = {id:string;housemate_user_id:string;chore_key:string;chore_date:string;status:"assigned"|"completed"|"skipped"|"excused";excuse_reason:string|null;role:string};
 type Housemate = {user_id:string;name:string};
 const roles:HouseRole[]=["cook","cleaner","shopper","waste_manager"];
 const money=(n:number)=>"₦"+Number(n||0).toLocaleString("en-NG");
