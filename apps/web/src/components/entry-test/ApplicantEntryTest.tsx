@@ -2,6 +2,7 @@
 import {useMemo,useState} from 'react';
 import type {EntryAnswer,ScenarioQuestion,TraitGroup,ApplicantCharacterCard} from '../../../../../packages/shared/src/entry-test';
 import bank from '../../../../../supabase/seed/entry-test-questions.json';
+import {supabase} from '../../lib/supabase/client';
 type Props={seasonId?:string};
 const groups:Record<TraitGroup,{slug:string;name:string;line:string}[]>={
 chaos:[{slug:'bimpe-fire',name:'Bimpe',line:'I have receipts.'},{slug:'emeka-the-prophet',name:'Emeka',line:'I saw it in a dream.'},{slug:'chidera-omo-lagos',name:'Chidera',line:'Na Lagos born me.'},{slug:'baba-ibeji',name:'Baba Ibeji',line:'A proverb has two sides.'}],
@@ -17,9 +18,8 @@ export default function ApplicantEntryTest({seasonId}:Props){
  const group=useMemo(()=>{const s:Record<TraitGroup,number>={chaos:0,charm:0,strategy:0,temper:0};let latest:TraitGroup|null=null;
  answers.slice(0,8).forEach(a=>{const q=questions.find(x=>x.id===a.questionId);const o=q?.answers.find(x=>x.id===a.answerId);if(o){s[o.trait]++;latest=o.trait;}});
  const high=Math.max(...traits.map(t=>s[t]));return latest&&s[latest]===high?latest:traits.find(t=>s[t]===high)!;},[answers,questions]);
- async function submit(){setBusy(true);setError('');try{const {supabase}=await import('../../lib/supabase/client');const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('Please sign in first.');
- const res=await fetch('/functions/v1/submit-entry-test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({answers,seasonId})});
- const body=await res.json();if(!res.ok)throw new Error(body.error??'Could not submit.');setResult(body);
+ async function submit(){setBusy(true);setError('');try{const {data,error:invokeError}=await supabase.functions.invoke('submit-entry-test',{body:{answers,seasonId}});
+ if(invokeError)throw new Error(invokeError.message);if(data?.error)throw new Error(data.error);setResult(data);
  }catch(e){setError(e instanceof Error?e.message:'Please try again.');}finally{setBusy(false);}}
  if(result)return <section className="mx-auto max-w-md space-y-4 p-4"><p className="text-xs font-bold uppercase tracking-widest">Your Gist House result</p><h1 className="text-3xl font-black">{result.character.name}</h1><p>{result.character.title??'Your house character'}</p><p className="rounded-xl bg-neutral-100 p-4">{result.character.crazy_part}</p><p className="text-lg font-bold">“{result.character.catchphrase}”</p><div className="grid grid-cols-2 gap-2">{traits.map(t=><div key={t} className="rounded-lg border p-3"><span>{t[0].toUpperCase()+t.slice(1)}</span><strong className="block text-xl">{result.character[t]}/10</strong></div>)}</div><p className="text-sm text-neutral-600">This is your preference, not your final assignment. Admin will make the final selection. Your character secret stays private until assignment or official reveal.</p><ShareCard character={result.character}/></section>;
  const isPick=step===8;const options=isPick?groups[group].map(x=>({id:x.slug,text:x.name+' — “'+x.line+'”'})):current.answers;
