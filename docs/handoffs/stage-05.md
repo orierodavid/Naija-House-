@@ -1,61 +1,168 @@
 # Gist House — Stage 5 Handoff: Games, Tasks and Wager
 
 ## Status
-Stage 5 branch: `stage-05-games`, based on `stage-04-house-engine`.
-This handoff records the approved scope and the initial schema/catalog work. It is not a claim that the entire stage is deployed or production-ready.
+- Branch: `stage-05-games`
+- Base: `stage-04-house-engine`
+- Development Supabase project: `gist-house-dev` (`vuegfyycglkjmxmgvjuf`)
+- Stage 5 database migrations applied to dev.
+- Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
+- Minute scheduler installed and active.
+- 23 Stage 5 pgTAP assertions passed.
+- TypeScript tests are authored but not executed: the repository base currently has no root `package.json`, TypeScript config, or test runner.
+- No Stage 5 PR opened yet. The mobile UI shell still needs to be integrated into the repository's agreed frontend structure.
 
-## Approved rules
-- One shared season-wide game pool for Monday HOH and Tuesday wager. A game is consumed when it starts. A technical failure before any score is recorded returns it to the pool; the backup that actually runs is consumed. No silent reuse. Empty pool requires an admin warning and explicit reuse choice of the oldest-used game.
-- Pool size minimum is `2 * season_weeks + 2`; distinct engine/content-set pairs count as distinct games.
-- Wager stores entered and skipped participants. Top score wins, bottom score loses; no entrants means no contest, one entrant means no contest, and tied top/bottom scores enter a 60-second tiebreaker.
-- Wager winner perk: one cosmetic, one assigned-chore swap, or choose cleaner/shopper/waste-manager role. Loser receives an extra chore. No outcome affects votes, ratings, immunity, nominations or results.
-- Tasks are individual, one per active housemate per Wednesday and Thursday, drawn from an admin-editable safe task library. Store assignment, deadline, submission and result separately. Admin overrides require a reason and event log. Task rewards are House Cred only. No outside contact or bubble-breaking tasks.
-- Admin resolves a still-tied tiebreaker only among tied housemates, with reason logged; week advancement remains blocked until resolved and admin is alerted.
-- Stage 4 column names are preserved: `hoh_user_id`, `immunity_winner_user_id`, `saved_housemate_user_id`. In immunity weeks, HOH and immunity winner must match; otherwise immunity winner is null.
-- All schedule timestamps are UTC; WAT is Africa/Lagos. Monday HOH, Tuesday wager and Wednesday/Thursday tasks default to 17:30 WAT. Task deadlines default to 23:59 WAT. Thursday deadline must precede Friday nominations.
+## Approved rules implemented
+- One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; the backup becomes used when it starts. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game.
+- A different content set on the same engine is a distinct catalogue entry.
+- Wager records both entered and skipped housemates. Highest score wins; lowest valid entrant loses. No entrants or one entrant means no contest. Top/bottom ties get a 60-second tiebreaker; if still tied, an admin chooses only from the housemates still tied, with a reason logged. Week advancement is blocked until the tie is decided.
+- Wager winner perk choices: one cosmetic, one assigned-chore swap, or choose cleaner/shopper/waste-manager role. Loser receives an extra chore. No wager output is wired into ratings, votes, immunity, nominations or eviction.
+- Individual tasks only: one per active housemate on Wednesday and Thursday, from an admin-editable bubble-safe task library. Assignment, deadline, submission and result are separate fields. Admin review/override is event-logged; an override reason is required when changing a previously reviewed result. House Cred is the only task reward.
+- Stage 4 weekly-state column names are retained: `hoh_user_id`, `immunity_winner_user_id`, `saved_housemate_user_id`. The HOH winner is always stored in `hoh_user_id`; in immunity weeks the same user is also stored in `immunity_winner_user_id`. The database check requires equality and the trigger restricts the immunity field to configured immunity weeks. A new week automatically receives a weekly_state row.
+- Monday HOH, Tuesday wager and Wednesday/Thursday task releases default to 17:30 WAT. Wednesday/Thursday deadlines default to 23:59 WAT on the same day. Schedule values are stored as WAT settings and converted to UTC timestamptz for scheduled records. The Thursday deadline is validated against Friday nominations.
+- The scheduler runs every minute; game slots and task slots are independent. Existing Stage 4 schedule keys `monday_hoh`, `tuesday_wager`, and `friday_nominations` are preserved.
 
-## Files currently added
-- `supabase/migrations/202612220000_stage05_games_tasks_wager.sql`
+## Game library
+- 24 distinct engine/content-set entries, satisfying the 18-entry minimum for an eight-week season.
+- 15 game concepts: Danfo Bus-Stop Memory, Market Basket Maths, Naija Spot the Difference, Speed Tap, Suya Stick Sequence, Jollof Ingredient Order, Nigerian Life Trivia, Market Stall Sort, Lagos Traffic Recall, Aso-Ebi Pattern Match, Generator Switch Puzzle, Naija Price Check, Keke Route Puzzle, Quick Queue Challenge, and Party Preparation Rush.
+- 14 engine keys, with multiple content sets for several engines.
+- All 24 games have private answer keys and public challenge data separated in the database.
+- Per-game server deadlines are 30, 180 or 240 seconds; the overall session window is 15 minutes.
+- Speed Tap records taps through a server-timestamped Edge Function. The client cannot supply the score or signal index.
+
+## Tables (all have RLS enabled)
+1. `game_catalog`
+2. `game_answer_keys`
+3. `season_game_pool`
+4. `game_sessions`
+5. `game_attempts`
+6. `game_actions`
+7. `wager_entries`
+8. `wager_results`
+9. `task_catalog`
+10. `weekly_task_assignments`
+11. `house_cred_ledger`
+12. `stage05_scheduler_runs`
+13. `stage05_admin_alerts`
+
+Private game answer keys are admin/service-role only. Attempts and timed actions are writable only through server-side functions. Wager choices and task submissions use narrow RPCs rather than direct client table writes. Admin alerts are published to Supabase Realtime.
+
+## Migrations
+1. `202612220000_stage05_games_tasks_wager.sql`
+2. `202612220010_stage05_engine_rpc_scheduler.sql`
+3. `202612220020_stage05_game_task_workflows.sql`
+4. `202612220030_stage05_wager_tiebreaker_and_scheduler_hardening.sql`
+5. `202612220040_stage05_backup_and_tiebreaker_hardening.sql`
+6. `202612220050_stage05_scoring_privacy_and_cred_hardening.sql`
+7. `202612220060_stage05_game_content_seed.sql`
+8. `202612220070_stage05_final_result_and_advance_guard.sql`
+9. `202612220080_stage05_add_game_variety.sql`
+10. `202612220090_stage05_schedule_and_failure_guards.sql`
+11. `202612220100_stage05_weekly_state_bootstrap.sql`
+12. `202612220110_stage05_admin_game_key_access.sql`
+13. `202612220120_stage05_attempt_write_lockdown.sql`
+14. `202612220130_stage05_admin_realtime_alerts.sql`
+15. `202612220140_stage05_server_timed_actions.sql`
+16. `202612220150_stage05_per_game_server_deadlines.sql`
+17. `202612220160_stage05_game_action_write_lockdown.sql`
+18. `202612220170_stage05_schedule_defaults_and_week_anchor.sql`
+19. `202612220180_stage05_admin_tie_candidate_guard.sql`
+20. `202612220190_stage05_wager_entry_window.sql`
+
+## SQL functions and triggers
+Core RPCs:
+- `stage05_initialize_game_pool`
+- `stage05_start_attempt`
+- `stage05_submit_attempt`
+- `stage05_record_game_action`
+- `stage05_mark_absentees`
+- `stage05_finalize_hoh`
+- `stage05_finalize_wager`
+- `stage05_resolve_hoh_tie`
+- `stage05_resolve_wager_tie`
+- `stage05_enter_wager`
+- `stage05_choose_wager_perk`
+- `stage05_submit_task`
+- `stage05_review_task`
+- `stage05_release_tasks_for_day`
+- `stage05_release_failed_game`
+- `stage05_admin_reuse_oldest_game`
+- `stage05_scheduler_tick`
+- `admin_update_stage05_schedule`
+
+Triggers/helpers:
+- weekly_state creation on each new season week
+- immunity-week winner/HOH validation
+- week-advance blocker while a tiebreaker is unresolved
+- bubble-safe task-content validation
+- admin alert creation from tie and empty-pool events
+
+## Edge Function endpoints (all ACTIVE; JWT verification enabled)
+- `start-game`
+- `submit-game-attempt`
+- `record-game-action`
+- `finalize-game`
+- `fail-game`
+- `enter-wager`
+- `choose-wager-perk`
+- `resolve-game-tie`
+- `generate-weekly-tasks`
+- `submit-task-result`
+- `review-task`
+
+All service-role keys remain server-side. Existing Supabase environment variables:
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (Edge Functions only)
+
+## Scheduled jobs
+- `gist-house-stage05-scheduler`: every minute, calls `public.stage05_scheduler_tick()`.
+- pg_cron is enabled in the dev project.
+- The scheduler converts WAT schedule slots to UTC instants. It creates game sessions and individual task assignments independently.
+
+## Tests
+- `supabase/tests/stage05_games.test.sql`: 23 pgTAP assertions passed against `gist-house-dev`.
+- `supabase/tests/stage05_game_catalog.test.ts`: authored, not executed.
+- The Vitest test runner is not yet configured in the repository.
+- No real season/user gameplay fixture has been run end-to-end yet. There are currently no Stage 5 game sessions in the dev database; the game pool is initialized per season by calling `stage05_initialize_game_pool(p_season_id)`.
+
+## Shared TypeScript files
 - `packages/shared/src/games/catalog.ts`
-- `supabase/tests/stage05_game_catalog.test.ts`
+- `packages/shared/src/games/runtime.ts`
+- `packages/shared/src/tasks/types.ts`
 
-## Initial database objects
-Tables: `game_catalog`, `game_answer_keys`, `season_game_pool`, `game_sessions`, `game_attempts`, `wager_entries`, `wager_results`, `task_catalog`, `weekly_task_assignments`, `house_cred_ledger`, `stage05_scheduler_runs`.
-The migration enables RLS on every new table and adds an immunity-week guard/check against Stage 4 weekly state.
+## Assumptions requiring product confirmation before production
+- Generic game scoring currently seeds 10 points per correct answer.
+- Speed Tap uses 5-second signal windows, a 1.5-second fast-response threshold, +10 for a correct fast tap and -5 for a false tap. This is an implementation default, not a previously locked product rule.
+- Initial task rewards are seeded at 1–2 House Cred points. Admin can edit task rewards.
+- The seeded game prompts and eight starter tasks are initial editable content.
+- The wager perk is recorded in Stage 5; actual chore/role assignment effects belong to the chore/housekeeping stage.
+- The scheduler anchors a week opened on Sunday to the following Monday's WAT schedule.
 
-## Current catalogue
-18 distinct game entries across memory, maths, observation, reaction, sequence, trivia, sorting and pattern engines. Each entry has a separate content-set key. The TypeScript catalogue exposes public instructions only; answer keys belong in the server-only database table.
-
-## Important remaining implementation
-- Add and verify pool initialization, selection, fallback/release and explicit admin reuse RPCs.
-- Add Edge Functions for starting/submitting/finalizing game attempts, tiebreakers, wager entry/perk selection, task release/submission/review.
-- Implement server-only score calculation, absentee zeroes, winner/loser calculation, event log/alert and week-advance guard.
-- Add pg_cron minute scheduler for per-season editable WAT release times. The dev project currently has pgTAP enabled but pg_cron was not enabled at inspection.
-- Add database tests for RLS, one-attempt enforcement, server deadlines, fallback rules, task safety/overrides, wager non-impact and immunity-week constraint.
-- Build the mobile game shell when the Next.js app scaffold is introduced; the current repository has no web app scaffold.
-- Run the new TypeScript test suite after a root test runner is configured.
-
-## Environment variables
-Existing Edge Function environment only: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only). No third-party secrets introduced by the current files.
+## Outstanding work
+- Integrate the mobile-first game UI into the agreed Next.js app structure. The current repository base has no root `package.json`, `apps/web`, or `supabase/config.toml`; wait for the user's repository structure before choosing component paths or introducing app tooling.
+- Add and run the full Vitest/TypeScript suite once the root test runner is agreed.
+- Add full RLS integration tests with authenticated admin/housemate users and end-to-end tests for scoring, no-repeat/backup, wager ties, task overrides and immunity-week state.
+- Initialize the game pool for each season after season creation.
+- Review the provisional scoring and House Cred defaults before production.
 
 ## HANDOFF SUMMARY
 ### Tables
-11 tables listed above.
+13 new Stage 5 tables listed above; all RLS enabled.
 
 ### Functions
-The shared TypeScript catalogue currently provides `MIN_GAMES_FOR_SEASON`, `assertGamePoolSize`, `nextGamePhase`, and `assertSubmissionShape`. SQL admin schedule RPC and complete game/task orchestration remain to be added.
+The SQL RPCs and private trigger helpers are listed above. Shared TypeScript exports include `GAME_LIBRARY`, `MIN_GAMES_FOR_SEASON`, `assertGamePoolSize`, `nextGamePhase`, `createGameRuntime`, `startGameRuntime`, `recordGameAnswer`, `prepareGameSubmission`, `markGameSubmitted`, `showGameResult`, and `toGameViewModel`.
 
 ### Endpoints
-None added yet.
+11 active Edge Functions listed above.
 
 ### Environment variables
-`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (existing Supabase Edge Function variables).
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only).
 
 ### Scheduled jobs
-None installed. pg_cron was not enabled in the development project at inspection.
+`gist-house-stage05-scheduler`, every minute via pg_cron.
 
 ### Assumptions
-The 18 seeded game entries satisfy the default eight-week season. Longer seasons must have additional enabled entries before play begins. Existing Stage 4 weekly-state column names are retained.
+24 catalogue entries (15 concepts) for the default 8-week season; 10-point correct-answer scoring; provisional speed-tap scoring/timing; 1–2 House Cred task rewards; Sunday week-opening anchor; Stage 6 consumes the stored wager chore/role perk.
 
 ### Open questions
-No new rules questions. Remaining work is implementation and verification listed above.
+Confirm provisional scoring and House Cred values before production. Send the intended repository structure (or the current app scaffold) so the mobile game UI can be integrated without inventing a conflicting layout.
