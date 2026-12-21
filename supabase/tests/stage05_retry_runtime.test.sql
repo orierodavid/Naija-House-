@@ -114,15 +114,15 @@ select lives_ok(
 );
 
 select lives_ok(
-  $select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
+  $q$select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
     from public.weekly_task_assignments a
-    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$,
+    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb$q$,
   'first task submission is recorded'
 );
 select lives_ok(
-  $select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
+  $q$select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
     from public.weekly_task_assignments a
-    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$,
+    where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb$q$,
   'repeated identical task submission succeeds'
 );
 select is(
