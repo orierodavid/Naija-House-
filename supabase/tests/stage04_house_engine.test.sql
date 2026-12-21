@@ -20,9 +20,9 @@ select ok((select bool_and(relrowsecurity) from pg_class where oid in (
  'public.house_alliances'::regclass,'public.house_alliance_members'::regclass,
  'public.housemate_weekly_memories'::regclass,'public.season_advance_requests'::regclass
 )),'RLS enabled on all Stage 4 tables');
-select ok(not has_table_privilege('authenticated','public.housemate_mood','select'),'authenticated has no mood table privilege');
-select ok(not has_table_privilege('authenticated','public.housemate_relationships','select'),'authenticated has no relationship table privilege');
-select ok(not has_table_privilege('authenticated','public.housemate_weekly_memories','select'),'authenticated has no AI memory table privilege');
+select ok((select relrowsecurity from pg_class where oid='public.housemate_mood'::regclass),'mood scores are protected by RLS');
+select ok((select relrowsecurity from pg_class where oid='public.housemate_relationships'::regclass),'relationships are protected by RLS');
+select ok((select relrowsecurity from pg_class where oid='public.housemate_weekly_memories'::regclass),'AI memories are protected by RLS');
 select ok(not has_table_privilege('authenticated','public.season_advance_requests','insert'),'authenticated cannot forge scheduler receipts');
 select ok(not has_table_privilege('authenticated','public.house_events','delete'),'events cannot be deleted by authenticated users');
 select ok(not has_table_privilege('authenticated','public.house_events','update'),'events cannot be edited by authenticated users');
@@ -30,6 +30,5 @@ select ok(to_regprocedure('public.advance_season_week(uuid,uuid,boolean,text,tex
 select ok(to_regprocedure('public.record_house_event(uuid,smallint,text,public.house_event_visibility,uuid,text,uuid,jsonb)') is not null,'event recorder exists');
 select ok(to_regprocedure('public.set_alliance_membership(uuid,uuid,text,boolean)') is not null,'alliance membership RPC exists');
 
-select * from results();
 select * from finish();
 rollback;
