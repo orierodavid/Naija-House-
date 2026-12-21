@@ -55,7 +55,7 @@ export function CookSelectionPanel({window,viewerUserId,activeHousemates,onChoos
    <button type="button" disabled={!canSubmit||!selected} onClick={()=>void submit()} className="w-full rounded-xl bg-black p-3 font-semibold text-white disabled:opacity-40">{busy?"Saving choice…":"Confirm cook"}</button>
   </>:null}
   {effectiveStatus==="pending"&&remaining===0&&<p className="text-sm">Your choice window has ended. The automatic assignment is being processed.</p>}
-  {effectiveStatus==="chosen"&&<p className="text-sm">You chose <strong>{cookName}</strong> as this week’s cook.</p>}
+  {effectiveStatus==="chosen"&&<p className="text-sm">Cook selection confirmed: <strong>{cookName}</strong> is this week’s cook.</p>}
   {effectiveStatus==="randomized"&&<p className="text-sm">The five-minute window expired. <strong>{cookName}</strong> was assigned as cook at random.</p>}
   {effectiveStatus==="failed"&&<p role="alert" className="text-sm text-red-700">Automatic cook assignment needs admin attention.</p>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
