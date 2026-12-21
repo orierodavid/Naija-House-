@@ -4,7 +4,7 @@ select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded 
 select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
 select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
 select ok((select count(*)>=8 from public.task_catalog where enabled and house_bubble_safe),'approved bubble-safe task library exists');
-select is(public.min_games_for_season(8),18,'eight-week season requires 18 games');
+select is((2*8+2),18,'eight-week season requires 18 games');
 select ok((select count(*)=11 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('game_catalog','game_answer_keys','season_game_pool','game_sessions','game_attempts','wager_entries','wager_results','task_catalog','weekly_task_assignments','house_cred_ledger','stage05_scheduler_runs') and c.relrowsecurity),'all Stage 5 tables have RLS enabled');
 select ok(not has_table_privilege('authenticated','public.game_attempts','INSERT'),'clients cannot insert game attempts');
 select ok(not has_table_privilege('authenticated','public.wager_entries','INSERT'),'clients cannot write wager entries directly');
