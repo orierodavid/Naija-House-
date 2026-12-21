@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   if (!admin) {
     const { data: membership } = await caller.from("housemates").select("id").eq("season_id", body.season_id).eq("user_id", user.id).eq("status", "active").maybeSingle();
     if (!membership) return new Response(JSON.stringify({ error: "Active housemate required" }), { status: 403, headers: cors });
-    if (["admin_only", "viewers"].includes(body.visibility)) return new Response(JSON.stringify({ error: "Housemates cannot create this visibility level" }), { status: 403, headers: cors });
+    if (body.visibility === "admin_only" || (body.visibility === "viewers" && body.event_type !== "private_chat")) return new Response(JSON.stringify({ error: "Housemates cannot create this visibility level except private chat events" }), { status: 403, headers: cors });
     if (body.event_type === "private_chat" && body.visibility !== "viewers") return new Response(JSON.stringify({ error: "Private chat events must be viewer-visible" }), { status: 400, headers: cors });
     if (body.event_type === "housemates_only_message" && !["housemates", "admin_only"].includes(body.visibility)) return new Response(JSON.stringify({ error: "Housemates-only messages cannot be shown to viewers" }), { status: 400, headers: cors });
   }
