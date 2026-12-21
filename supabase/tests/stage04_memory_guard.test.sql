@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at,raw_app_meta_data,raw_user_meta_data)
 values
 ('b1000000-0000-4000-8000-000000000001','authenticated','authenticated','memory-owner@test.invalid','',now(),now(),now(),'{"role":"housemate"}','{}'),
@@ -34,7 +34,8 @@ array['b3000000-0000-4000-8000-000000000001'::uuid,'b3000000-0000-4000-8000-0000
 select is((select cardinality(source_event_ids) from public.housemate_weekly_memories where season_id='b2000000-0000-4000-8000-000000000001'),3,'memory stores only the approved source list');
 select throws_ok($$select public.save_housemate_weekly_memory('b2000000-0000-4000-8000-000000000001',1,(select id from public.housemates where user_id='b1000000-0000-4000-8000-000000000001'),'Private chat gist',array['b3000000-0000-4000-8000-000000000003'::uuid])$$,'22023','Memory source contains an event the housemate could not see','private chat cannot enter memory');
 select throws_ok($$select public.save_housemate_weekly_memory('b2000000-0000-4000-8000-000000000001',1,(select id from public.housemates where user_id='b1000000-0000-4000-8000-000000000001'),'Someone else diary',array['b3000000-0000-4000-8000-000000000004'::uuid])$$,'22023','Memory source contains an event the housemate could not see','another housemate diary cannot enter memory');
-select throws_ok($$select public.save_housemate_weekly_memory('b2000000-0000-4000-8000-000000000001',1,(select id from public.housemates where user_id='b1000000-0000-4000-8000-000000000001'),'The rating changed',array['b3000000-0000-4000-8000-000000000006'::uuid])$$,'22023','Memory summary must be 1 to 2000 characters and must not contain rating information','rating details cannot enter memory');
+select throws_ok($select public.save_housemate_weekly_memory('b2000000-0000-4000-8000-000000000001',1,(select id from public.housemates where user_id='b1000000-0000-4000-8000-000000000001'),'No forbidden detail',array['b3000000-0000-4000-8000-000000000006'::uuid])$,'22023','Memory source contains an event the housemate could not see','rating event cannot enter memory');
+select throws_ok($select public.save_housemate_weekly_memory('b2000000-0000-4000-8000-000000000001',1,(select id from public.housemates where user_id='b1000000-0000-4000-8000-000000000001'),'The rating changed',array['b3000000-0000-4000-8000-000000000001'::uuid])$,'22023','Memory summary must be 1 to 2000 characters and must not contain rating information','rating text cannot enter memory summary');
 reset role;
 select * from finish();
 rollback;
