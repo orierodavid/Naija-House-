@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(23);
 select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
 select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
 select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
