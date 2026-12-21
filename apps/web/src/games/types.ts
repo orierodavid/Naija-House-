@@ -37,6 +37,7 @@ export interface GamePlayerProps {
   challenge: Readonly<Record<string, unknown>>;
   attemptId: string;
   serverDeadline: string;
+  serverStartedAt: string;
   onSubmitAttempt: (attemptId: string, answers: GameAnswers) => Promise<GameSubmissionResult>;
   onRecordAction?: (attemptId: string) => Promise<TimedActionResult>;
 }
