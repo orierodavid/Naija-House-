@@ -14,6 +14,13 @@ export interface GameDefinition {
 
 export type GameAnswers = Record<string, unknown>;
 
+export interface GameStartPayload {
+  attemptId: string;
+  challenge: Readonly<Record<string, unknown>>;
+  serverStartedAt: string;
+  serverDeadline: string;
+}
+
 export interface GameSubmissionResult {
   status: "submitted" | "invalid" | "absent";
   score: number;
@@ -34,10 +41,7 @@ export interface GamePlayerProps {
     instructions: string;
     durationSeconds: number;
   };
-  challenge: Readonly<Record<string, unknown>>;
-  attemptId: string;
-  serverDeadline: string;
-  serverStartedAt: string;
+  onStartAttempt: () => Promise<GameStartPayload>;
   onSubmitAttempt: (attemptId: string, answers: GameAnswers) => Promise<GameSubmissionResult>;
   onRecordAction?: (attemptId: string) => Promise<TimedActionResult>;
 }
