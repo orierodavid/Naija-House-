@@ -4,13 +4,12 @@ This folder follows the Gist House repository architecture. Each game concept ha
 
 ## Use
 
-The housemate game route should:
+The housemate game route should render `GamePlayer` with the selected game metadata and callbacks:
 
-1. Call the `start-game` Edge Function with the scheduled `session_id`.
-2. Pass the returned game metadata, public challenge, `attempt_id`, `server_started_at`, and `server_deadline` to `GamePlayer`.
-3. Implement `onSubmitAttempt` by calling `submit-game-attempt` with the attempt ID and answer object.
-4. For Speed Tap, implement `onRecordAction` by calling `record-game-action`. Do not send a signal index or client score.
-5. Render the returned server score only after the submit endpoint responds.
+1. `onStartAttempt` calls the `start-game` Edge Function with the scheduled `session_id` when the housemate taps **Start game**. Map `attempt_id`, `challenge`, `server_started_at`, and `server_deadline` into the returned `GameStartPayload`. Do not start the attempt before the player taps the button.
+2. `onSubmitAttempt` calls `submit-game-attempt` with the attempt ID and answer object. Return the server response; do not calculate a score in the browser.
+3. For Speed Tap, `onRecordAction` calls `record-game-action` with the attempt ID only. Do not send a signal index, latency or client score.
+4. Render the score returned by the server only after the submit endpoint responds.
 
 The player never receives an answer key and never calculates a score. The server is authoritative for attempt eligibility, time limits, timed actions and scoring.
 
@@ -25,6 +24,7 @@ The 15 folders map to the approved Nigerian game concepts. Multiple catalogue sl
 - Large tap targets for phone use.
 - No canvas, video, sound or large image assets.
 - The countdown is a display aid only. The server enforces the deadline.
+- The setup screen calls the server only after the housemate chooses to start, so the attempt timer does not run while the player is reading the instructions.
 
 ## Integration boundary
 
