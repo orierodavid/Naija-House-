@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(22);
 
 select has_table('public','seasons','seasons exists');
 select has_table('public','season_weeks','season_weeks exists');
@@ -26,6 +26,7 @@ select ok((select relrowsecurity from pg_class where oid='public.housemate_weekl
 select ok(not has_table_privilege('authenticated','public.season_advance_requests','insert'),'authenticated cannot forge scheduler receipts');
 select ok(not has_table_privilege('authenticated','public.house_events','delete'),'events cannot be deleted by authenticated users');
 select ok(not has_table_privilege('authenticated','public.house_events','update'),'events cannot be edited by authenticated users');
+select ok(not has_column_privilege('authenticated','public.weekly_state','nominees','select'),'nominees are hidden from direct client table access');
 select ok(to_regprocedure('public.advance_season_week(uuid,uuid,boolean,text,text)') is not null,'idempotent advance RPC exists');
 select ok(to_regprocedure('public.record_house_event(uuid,smallint,text,public.house_event_visibility,uuid,text,uuid,jsonb)') is not null,'event recorder exists');
 select ok(to_regprocedure('public.set_alliance_membership(uuid,uuid,text,boolean)') is not null,'alliance membership RPC exists');
