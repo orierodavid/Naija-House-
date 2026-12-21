@@ -5,7 +5,7 @@
 - Stage 1–5 files are not intentionally edited.
 - Admin-editable pantry catalog and NGN prices; seed source: `supabase/seed/pantry.json`. Database is authoritative; JSON is seed input only.
 - Default weekly food budget ₦50,000, game money only. Editable until the week opens. Cooking session stores budget and ingredient price snapshots.
-- Four roles: cook, cleaner, shopper, waste manager. HOH chooses cook (including self); if no choice by deadline, random cook. Wager winner may claim one non-cook role; remaining roles random. No double roles. If active housemates < four, admin must decide with warning. Admin overrides require reason.
+- Four roles: cook, cleaner, shopper, waste manager. When the Monday HOH winner is confirmed in `weekly_state`, a server-side trigger opens a five-minute cook-selection window. HOH may choose any active housemate, including self. If no choice is saved by expiry, a private server function assigns a random eligible active housemate. A 15-second pg_cron sweep processes expired windows, so fallback occurs within at most 15 seconds after the five-minute deadline. Choice and fallback lock the same window row and cannot overwrite each other. Wager winner may claim one non-cook role; remaining roles random. No double roles. If active housemates < four, admin must decide with warning. Admin overrides require reason.
 - Daily chores by assigned role. Skipped chore penalty defaults to 2 House Cred, configurable, floor at zero. Excused chore requires reason. Skips create notice events.
 - Character stats: Strategy reduces ingredient spend; Chaos changes disaster chance; Temper and Charm produce simulation reaction flags. Admin controls chaos base chance.
 - Meal judge: viewers. One rating per viewer per meal; editable until close. Four 0–10 scores: taste, portions, budget, creativity. Default 30 minutes, admin-configurable. Admin opens the window; close timestamp is persisted. Result is arithmetic category averages plus viewer count.
@@ -13,8 +13,8 @@
 - No AI/LLM, chat tables or comment UI. Native Android remains out of scope.
 
 ## Database objects
-Tables: `stage06_settings`, `pantry_items`, `pantry_prices`, `weekly_food_budgets`, `weekly_house_roles`, `chore_assignments`, `cooking_sessions`, `cooking_session_items`, `meal_viewer_ratings`.
-RPCs: `stage06_open_meal_judging`, `stage06_submit_meal_rating`, `stage06_finalize_meal_judging`, `stage06_record_chore_skip`, `stage06_excuse_chore`, `stage06_set_weekly_budget`, `stage06_create_cooking_session`, `stage06_assign_role`, `stage06_hoh_choose_cook`, `stage06_wager_claim_role`, `stage06_randomize_remaining_roles`, `stage06_generate_daily_chores`, `stage06_complete_chore`.
+Tables: `stage06_settings`, `pantry_items`, `pantry_prices`, `weekly_food_budgets`, `weekly_house_roles`, `stage06_cook_selection_windows`, `chore_assignments`, `cooking_sessions`, `cooking_session_items`, `meal_viewer_ratings`.
+RPCs: `stage06_open_meal_judging`, `stage06_submit_meal_rating`, `stage06_finalize_meal_judging`, `stage06_record_chore_skip`, `stage06_excuse_chore`, `stage06_set_weekly_budget`, `stage06_create_cooking_session`, `stage06_assign_role`, `stage06_hoh_choose_cook`, private `stage06_choose_cook`, private `stage06_assign_random_cook`, private `stage06_process_expired_cook_selections`, `stage06_wager_claim_role`, `stage06_randomize_remaining_roles`, `stage06_generate_daily_chores`, `stage06_complete_chore`.
 
 ## Stage 7 event contract
 Stage 6 emits `public.house_events` with `visibility='everyone'`:
@@ -48,13 +48,13 @@ Repository SQL migration sources are split into:
 - `20261221213700_stage06_admin_override_and_authoritative_simulation.sql`
 - `20261221213800_stage06_daily_chore_generation.sql`
 - `20261221213900_stage06_budget_write_lock_and_spend_serialization.sql`
-- `20261221214000_stage06_excused_chore_cred_refund.sql`
+- `20261221214000_stage06_excused_chore_cred_refund.sql`\n- `20261221216000_stage06_hoh_cook_selection_window.sql`\n- `20261221216100_stage06_cook_selection_permission_fix.sql`
 
 The migration SQL files are the source snapshots to reconcile carefully before a clean production replay; the development project was iterated with apply_migration, so the migration names and timestamps in Supabase history are not identical to repository filenames.
 
 
 ## Known incomplete items / release blockers
-- The HOH can choose cook; wager winner can claim cleaner/shopper/waste manager; admin randomization fills remaining roles and warns when fewer than four active housemates. The HOH selection deadline and automatic random-cook fallback are not yet scheduled because no deadline time was approved. Admin overrides require a reason and are recorded as admin assignments.
+- The HOH cook-selection workflow is now implemented: HOH winner confirmation opens a five-minute server-side window; HOH can choose any active housemate including self; after expiry a 15-second cron worker assigns a random eligible active housemate. The selected cook is recorded as `hoh` or `random`. The same row lock serializes manual choice and fallback, preventing late overwrites. Admin override remains reason-required.
 - Admin role override RPC requires a reason. The database prevents one housemate holding two roles in a week.
 - Chore assignment records and skip/excuse RPCs exist, but daily chore generation, completion flow, and notice-card data wiring still need implementation.
 - Skipped-chore House Cred uses the existing append-only ledger, a 2-point default setting, and clamps the deduction to current available balance. Ledger source constraint now accepts `skipped_chore`. If an admin excuses a chore after it was skipped, the prior deduction is refunded once using the existing `task_result_adjustment` source type.
@@ -89,13 +89,13 @@ No new secrets or Edge Functions were added. Existing server-only Supabase URL a
 - `chore_assignments`
 - `cooking_sessions`
 - `cooking_session_items`
-- `meal_viewer_ratings`
+- `meal_viewer_ratings`\n- `stage06_cook_selection_windows`
 - Reuses Stage 4 `house_events` and Stage 5 `house_cred_ledger`; no duplicate chat or cred ledger.
 
 ### Functions / RPCs
 - Meal judging: `stage06_open_meal_judging`, `stage06_submit_meal_rating`, `stage06_finalize_meal_judging`, private `stage06_finalize_expired_meals`.
 - Cooking: `stage06_create_cooking_session`.
-- Roles: `stage06_hoh_choose_cook`, `stage06_wager_claim_role`, `stage06_randomize_remaining_roles`, `stage06_assign_role`.
+- Roles: `stage06_hoh_choose_cook`, private `stage06_choose_cook`, private `stage06_assign_random_cook`, private `stage06_process_expired_cook_selections`, `stage06_wager_claim_role`, `stage06_randomize_remaining_roles`, `stage06_assign_role`.
 - Chores: `stage06_generate_daily_chores`, `stage06_complete_chore`, `stage06_record_chore_skip`, `stage06_excuse_chore`.
 - Settings: `stage06_set_weekly_budget`; other settings are admin-editable rows in `stage06_settings`.
 
@@ -106,13 +106,13 @@ No new secrets or Edge Functions were added. Existing server-only Supabase URL a
 - No new Stage 6 environment variables or secrets.
 
 ### Scheduled jobs
-- `stage06-finalize-meal-judging`, every minute.
+- `stage06-finalize-meal-judging`, every minute.\n- `stage06-cook-selection-timeout`, every 15 seconds.\n- `stage06-cook-selection-timeout`, every 15 seconds.
 
 ### Assumptions and open questions
 - Category averages are arithmetic means.
-- No HOH cook-selection deadline time was specified; automatic random-cook fallback cannot be scheduled until David confirms the deadline.
+- The five-minute HOH cook-selection window is approved and implemented. Cron fallback runs at 15-second intervals; the app should display the server-supplied `closes_at` and disable selection at expiry.
 - The frontend scaffold and test runner are absent on the inspected branch; UI is component-level scaffolding, not a fully connected app.
 - Admin screens, authenticated data hooks, browser E2E and full role/chore lifecycle tests remain open.
 
 ### Final status
-Stage 6 database foundation, viewer judging timer backend, cron finalization, pantry seed, shared cooking simulation, component scaffolds and handoff are committed on the stage branch and deployed to development. This is **not production-complete** and must remain a draft PR until the release blockers above are closed and the SQL migration sequence is reconciled and tested on a clean database.
+Stage 6 database foundation, viewer judging timer backend, cook-selection window backend and 15-second fallback cron, pantry seed, shared cooking simulation, component scaffolds and handoff are committed on the stage branch and deployed to development. This is **not production-complete** and must remain a draft PR until the release blockers above are closed and the SQL migration sequence is reconciled and tested on a clean database.
