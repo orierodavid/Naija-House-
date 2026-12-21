@@ -30,7 +30,7 @@ Dev applied migrations:
 - `stage06_role_assignment_function_fix`
 - `stage06_automatic_meal_judging_close`
 - `stage06_role_allocation_and_cred_floor`
-- `stage06_permissions_and_chore_cred_guard`
+- `stage06_role_allocation_and_cred_floor`
 - `stage06_permissions_and_chore_cred_guard`
 - `stage06_admin_override_and_authoritative_simulation`
 - `stage06_daily_chore_generation_and_completion`
