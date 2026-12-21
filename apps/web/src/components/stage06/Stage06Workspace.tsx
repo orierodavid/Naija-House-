@@ -9,6 +9,7 @@ import { CookingSessionForm } from "../cooking/CookingSessionForm";
 import { MealJudgingPanel } from "../cooking/MealJudgingPanel";
 import { MealJudgingAdminControl } from "../cooking/MealJudgingAdminControl";
 import { MealResultCard } from "../cooking/MealResultCard";
+import { PantryAdminControl } from "./PantryAdminControl";
 
 type HouseRole = "cook" | "cleaner" | "shopper" | "waste_manager";
 type Session = {id:string;dish_name:string;portions:number;spent_ngn:number;budget_snapshot_ngn:number;status:string;judging_opens_at:string|null;judging_closes_at:string|null;final_scores:any;verdict:string|null};
@@ -186,6 +187,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
     {isAdmin&&<section className="space-y-3 rounded-2xl border p-4">
       <h2 className="font-semibold">Stage 6 admin controls</h2>
       <MealJudgingAdminControl onOpen={openJudging}/>
+      <PantryAdminControl/>
       <button className="w-full rounded-xl border p-3" onClick={()=>void runAction(generateChores)}>Generate today’s chores</button><button className="w-full rounded-xl border p-3" disabled={cookWindow?.status==="pending"} onClick={()=>void runAction(async()=>{const result=await call("stage06_randomize_remaining_roles",{p_season_id:seasonId,p_week:week});if(result?.warning)throw new Error(result.warning);setNotice("Remaining roles assigned.");await refresh()})}>Randomize remaining roles</button>
       <div className="space-y-2"><h3 className="font-medium">Override a weekly role</h3><select className="w-full rounded-lg border p-2" value={adminRole} onChange={e=>setAdminRole(e.target.value as HouseRole)}>{roles.map(r=><option key={r} value={r} disabled={r==="cook"&&cookWindow?.status==="pending"}>{r.replaceAll("_"," ")}{r==="cook"&&cookWindow?.status==="pending"?" (HOH choice window open)":""}</option>)}</select><select className="w-full rounded-lg border p-2" value={adminPerson} onChange={e=>setAdminPerson(e.target.value)}><option value="">Select active housemate</option>{activeHousemates.map(h=><option key={h.userId} value={h.userId}>{h.displayName}</option>)}</select><textarea className="w-full rounded-lg border p-2" placeholder="Required override / excuse reason" value={adminReason} onChange={e=>setAdminReason(e.target.value)}/><button className="rounded-xl bg-black p-3 text-white" onClick={()=>void runAction(assignRole)}>Save role override</button></div>
       <div className="space-y-2"><h3 className="font-medium">Stage 6 settings</h3>{[{label:"Weekly food budget (₦)",value:adminBudget,set:setAdminBudget},{label:"Skipped chore penalty (House Cred)",value:adminPenalty,set:setAdminPenalty},{label:"Meal judging minutes",value:adminMinutes,set:setAdminMinutes},{label:"Chaos disaster base chance (%)",value:adminChaos,set:setAdminChaos}].map(x=><label key={x.label} className="block text-sm">{x.label}<input className="mt-1 w-full rounded-lg border p-2" type="number" min="0" value={x.value} onChange={e=>x.set(e.target.value)}/></label>)}<button className="w-full rounded-xl bg-black p-3 text-white" onClick={()=>void runAction(saveSettings)}>Save settings</button></div>
