@@ -4,13 +4,15 @@
 - Branch: `stage-05-games`
 - Base: `stage-04-house-engine`
 - Development Supabase project: `gist-house-dev` (`vuegfyycglkjmxmgvjuf`)
-- Stage 5 database migrations applied to dev.
+- 27 Stage 5 database migrations applied to dev.
 - Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
 - Minute scheduler installed and active.
-- 36 Stage 5 pgTAP assertions passed, including explicit checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
+- 63 Stage 5 pgTAP assertions passed: 36 core game/task/wager assertions, 15 retry-safety and RPC-permission assertions, and 12 runtime retry assertions. These include checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
 - TypeScript tests are authored but not executed: the repository has no root `package.json`, TypeScript config, or test runner.
 - The repository structure document was supplied. The mobile-first reusable player and 15 per-game modules now live under `apps/web/src/games/`.
-- `start-game` is deployed as version 2 and returns the server start timestamp for Speed Tap display synchronisation.
+- `start-game` is deployed as version 3 and returns the server start timestamp and attempt status for safe resume/retry.
+- `record-game-action` is deployed as version 2 and requires a stable client action UUID; the new privileged RPC is executable only by `service_role`.
+- `finalize-game` is deployed as version 2 and returns an already-finalized result on retry.
 - Draft PR #4 remains open, targeting `stage-04-house-engine`. There is still no Next.js `src/app` route scaffold or `apps/web/package.json`, so the player is reusable UI but not yet mounted on a housemate route.
 
 ## Approved rules implemented
@@ -29,7 +31,7 @@
 - 14 engine keys, with multiple content sets for several engines.
 - All 24 games have private answer keys and public challenge data separated in the database.
 - Per-game server deadlines are 30, 180 or 240 seconds; the overall session window is 15 minutes.
-- Speed Tap records taps through a server-timestamped Edge Function. The client cannot supply the score or signal index.
+- Speed Tap records taps through a server-timestamped Edge Function. The client cannot supply the score or signal index. A client action UUID makes request retries idempotent.
 
 ## Tables (all have RLS enabled)
 1. `game_catalog`
@@ -104,10 +106,10 @@ Triggers/helpers:
 - admin alert creation from tie and empty-pool events
 
 ## Edge Function endpoints (all ACTIVE; JWT verification enabled)
-- `start-game`
+- `start-game` (v3; returns attempt status and server start/deadline timestamps)
 - `submit-game-attempt`
-- `record-game-action`
-- `finalize-game`
+- `record-game-action` (v2; requires stable client action UUID)
+- `finalize-game` (v2; returns stored result on retry)
 - `fail-game`
 - `enter-wager`
 - `choose-wager-perk`
@@ -131,6 +133,8 @@ All service-role keys remain server-side. Existing Supabase environment variable
 
 ## Tests
 - `supabase/tests/stage05_games.test.sql`: 36 pgTAP assertions passed against `gist-house-dev`.
+- `supabase/tests/stage05_retry_safety.test.sql`: 15 pgTAP assertions passed for retry guards and RPC permissions.
+- `supabase/tests/stage05_retry_runtime.test.sql`: 12 pgTAP assertions passed for repeated game start, game submission, Speed Tap action, wager entry and task submission.
 - `supabase/tests/stage05_game_catalog.test.ts`: authored, not executed.
 - The Vitest test runner is not yet configured in the repository.
 - No real season/user gameplay fixture has been run end-to-end yet. There are currently no Stage 5 game sessions in the dev database; the game pool is initialized per season by calling `stage05_initialize_game_pool(p_season_id)`.
