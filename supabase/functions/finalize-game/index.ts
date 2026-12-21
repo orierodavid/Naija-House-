@@ -9,7 +9,9 @@ Deno.serve(async(req:Request)=>{
  const {data:{user},error:ue}=await caller.auth.getUser(); if(ue||!user||user.app_metadata?.role!=="admin") return new Response(JSON.stringify({error:"Admin only"}),{status:403,headers:cors});
  const body=await req.json().catch(()=>null); if(!body?.session_id) return new Response(JSON.stringify({error:"session_id required"}),{status:400,headers:cors});
  const db=createClient(url,service);
- const {data:s,error:se}=await db.from("game_sessions").select("session_type").eq("id",body.session_id).single(); if(se) return new Response(JSON.stringify({error:se.message}),{status:404,headers:cors});
+ const {data:s,error:se}=await db.from("game_sessions").select("session_type,status,result").eq("id",body.session_id).single(); if(se) return new Response(JSON.stringify({error:se.message}),{status:404,headers:cors});
+ if(s.status==="completed") return new Response(JSON.stringify({...s.result,status:"completed"}),{status:200,headers:cors});
+ if(s.status==="tiebreaker_pending") return new Response(JSON.stringify({...s.result,status:"tiebreaker_pending"}),{status:200,headers:cors});
  const fn=s.session_type.startsWith("hoh")?"stage05_finalize_hoh":"stage05_finalize_wager";
  const {data,error}=await db.rpc(fn,{p_session_id:body.session_id});
  if(error) return new Response(JSON.stringify({error:error.message,code:error.code}),{status:409,headers:cors});
