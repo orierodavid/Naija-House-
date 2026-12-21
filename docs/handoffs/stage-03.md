@@ -9,6 +9,7 @@
 ## Delivered files
 - `supabase/migrations/202612212100_stage03_entry_test.sql`
 - `supabase/migrations/202612212200_stage03_entry_test_hardening.sql`
+- `supabase/migrations/202612212230_stage03_append_only_results.sql`
 - `supabase/seed/entry-test-questions.json` — applicant-safe prompts and answers only; no scoring key.
 - `supabase/functions/_shared/entry-test-questions.json` — private scoring bank included with Edge Function deployment.
 - `packages/shared/src/entry-test.ts`
@@ -40,7 +41,7 @@ The share card is rendered locally as a 1080×1350 PNG (4:5) for social sharing.
 - RLS enabled on both new tables.
 - Applicants can read their own safe result columns; admins can read all rows. Anonymous users cannot read results.
 - Authenticated users cannot select the `trait_scores` column. Direct client writes to results are revoked.
-- Service role has explicit SELECT/INSERT access needed by the Edge Function; no update/delete grant is added.
+- Service role has explicit SELECT/INSERT access needed by the Edge Function; UPDATE, DELETE and TRUNCATE are explicitly revoked to preserve append-only history.
 - Admin can manage settings. Admin settings UI supports enabled/disabled and maximum total attempts.
 - No scheduled jobs.
 
@@ -66,7 +67,7 @@ Supabase Edge Function built-ins:
 No Paystack, image API or other third-party service is used.
 
 ## Tests
-- pgTAP: `supabase/tests/stage03_entry_test.test.sql` — schema, RLS, hidden-score column privilege and service-role grants.
+- pgTAP: `supabase/tests/stage03_entry_test.test.sql` — schema, RLS, hidden-score column privilege, service-role grants and append-only result privileges.
 - Vitest: `supabase/tests/entry-test-scoring.test.ts` — score total, one answer per trait per question, tie-break, malformed input and absence of scoring keys from applicant JSON.
 - Run `supabase test db` and the repository Vitest command after local setup.
 - Add integration coverage before production for concurrent submissions, closed test, retake cap, invalid group/catchphrase, non-admin assignment denial and successful admin assignment.
