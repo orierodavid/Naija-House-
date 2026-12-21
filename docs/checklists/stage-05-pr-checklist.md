@@ -12,6 +12,7 @@
 - [x] Wager perks and task House Cred do not affect votes, ratings, immunity, nominations or eviction.
 - [x] Individual Wednesday/Thursday tasks only; bubble-safe content validation.
 - [x] Immunity winner equals HOH in immunity weeks; null in normal weeks.
+- [ ] Immunity winner save-selection RPC, event visibility and tests (waiting for the owner's visibility decision).
 - [x] WAT schedule values converted to UTC; scheduler runs independently for game and task slots.
 
 ## Database and security
