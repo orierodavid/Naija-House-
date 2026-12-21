@@ -1,0 +1,18 @@
+begin;
+select plan(14);
+select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
+select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
+select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
+select ok((select count(*)>=8 from public.task_catalog where enabled and house_bubble_safe),'approved bubble-safe task library exists');
+select is(public.min_games_for_season(8),18,'eight-week season requires 18 games');
+select ok((select count(*)=11 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('game_catalog','game_answer_keys','season_game_pool','game_sessions','game_attempts','wager_entries','wager_results','task_catalog','weekly_task_assignments','house_cred_ledger','stage05_scheduler_runs') and c.relrowsecurity),'all Stage 5 tables have RLS enabled');
+select ok(not has_table_privilege('authenticated','public.game_attempts','INSERT'),'clients cannot insert game attempts');
+select ok(not has_table_privilege('authenticated','public.wager_entries','INSERT'),'clients cannot write wager entries directly');
+select ok(not has_table_privilege('authenticated','public.weekly_task_assignments','UPDATE'),'clients cannot update task results directly');
+select ok(not has_table_privilege('authenticated','public.game_answer_keys','SELECT') or exists(select 1 from pg_policies where schemaname='public' and tablename='game_answer_keys' and policyname='game_keys_admin'),'answer key reads are admin-RLS protected');
+select ok(to_regprocedure('public.stage05_start_attempt(uuid,uuid)') is not null,'server start RPC exists');
+select ok(to_regprocedure('public.stage05_submit_attempt(uuid,jsonb,integer,integer)') is not null,'server scoring submission RPC exists');
+select ok(to_regprocedure('public.stage05_finalize_hoh(uuid)') is not null and to_regprocedure('public.stage05_finalize_wager(uuid)') is not null,'HOH and wager finalizers exist');
+select ok(exists(select 1 from cron.job where jobname='gist-house-stage05-scheduler' and active),'minute scheduler job is active');
+select * from finish();
+rollback;
