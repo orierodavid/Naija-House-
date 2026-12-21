@@ -11,3 +11,6 @@ export function createClient() {
   browserClient = createBrowserClient(url, key);
   return browserClient;
 }
+
+// Backward-compatible singleton used by the existing Stage 2/3 client components.
+export const supabase = createClient();
