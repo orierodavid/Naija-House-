@@ -50,8 +50,8 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
     return data;
   },[supabase]);
 
-  const refresh=useCallback(async()=>{
-    setLoading(true);setError("");
+  const refresh=useCallback(async(silent=false)=>{
+    if(!silent)setLoading(true);setError("");
     try {
       const {data:{user:current},error:authError}=await supabase.auth.getUser();
       if(authError||!current) throw new Error("Sign in to access the house.");
@@ -93,14 +93,14 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
         setMyRating(rating);
       }
     } catch(e) { setError(e instanceof Error?e.message:"Could not load Stage 6 data."); }
-    finally { setLoading(false); }
+    finally { if(!silent)setLoading(false); }
   },[supabase,audience]);
 
   useEffect(()=>{void refresh();},[refresh]);
   useEffect(()=>{
     if(!seasonId)return;
     const channel=supabase.channel("stage06-live-"+seasonId)
-      .on("postgres_changes",{event:"*",schema:"public",table:"weekly_house_roles",filter:"season_id=eq."+seasonId},()=>void refresh())
+      .on("postgres_changes",{event:"*",schema:"public",table:"weekly_house_roles",filter:"season_id=eq."+seasonId},()=>void refresh(true))
       .on("postgres_changes",{event:"*",schema:"public",table:"chore_assignments",filter:"season_id=eq."+seasonId},()=>void refresh())
       .on("postgres_changes",{event:"*",schema:"public",table:"cooking_sessions",filter:"season_id=eq."+seasonId},()=>void refresh())
       .on("postgres_changes",{event:"*",schema:"public",table:"stage06_cook_selection_windows",filter:"season_id=eq."+seasonId},()=>void refresh())
@@ -111,7 +111,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
     const pending=cookWindow?.status==="pending";
     const judging=sessions.some(s=>s.status==="judging");
     if(!pending&&!judging)return;
-    const timer=window.setInterval(()=>void refresh(),10000);
+    const timer=window.setInterval(()=>void refresh(true),10000);
     return ()=>window.clearInterval(timer);
   },[cookWindow?.status,sessions,refresh]);
 
