@@ -9,7 +9,7 @@
 - Minute scheduler installed and active.
 - 36 Stage 5 pgTAP assertions passed, including explicit checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
 - TypeScript tests are authored but not executed: the repository base currently has no root `package.json`, TypeScript config, or test runner.
-- No Stage 5 PR opened yet. The mobile UI shell still needs to be integrated into the repository's agreed frontend structure.
+- Draft PR #4 is open, targeting `stage-04-house-engine`. The mobile UI shell still needs to be integrated before the PR is marked ready.
 
 ## Approved rules implemented
 - One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; a different enabled backup game is selected, and the backup becomes used when it starts. Explicit oldest-used reuse also excludes disabled catalogue entries. Explicit oldest-used reuse also excludes disabled catalogue entries. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game. A season cannot go live without an initialized pool of the required size, and admins cannot disable catalogue entries below an active season's required capacity.
