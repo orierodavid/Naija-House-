@@ -8,7 +8,7 @@
 - Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
 - Minute scheduler installed and active.
 - 36 Stage 5 pgTAP assertions passed, including explicit checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
-- TypeScript tests are authored but not executed: the repository base currently has no root `package.json`, TypeScript config, or test runner.
+- TypeScript tests are authored but not executed: the repository has no root `package.json`, TypeScript config, or test runner; Stage 3 component files exist under `apps/web/src/components`, but the app manifest and route scaffold are not present.
 - Draft PR #4 is open, targeting `stage-04-house-engine`. The mobile UI shell still needs to be integrated before the PR is marked ready.
 
 ## Approved rules implemented
@@ -147,7 +147,7 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - The scheduler anchors a week opened on Sunday to the following Monday's WAT schedule.
 
 ## Outstanding work
-- Integrate the mobile-first game UI into the agreed Next.js app structure. The current repository base has no root `package.json`, `apps/web`, or `supabase/config.toml`; wait for the user's repository structure before choosing component paths or introducing app tooling.
+- Integrate the mobile-first game UI into the agreed Next.js app structure. The repository has Stage 3 component files under `apps/web/src/components`, but no root or `apps/web` package manifest, app routes, or `supabase/config.toml`; wait for the user's intended structure before adding UI/tooling.
 - Add and run the full Vitest/TypeScript suite once the root test runner is agreed.
 - Add full RLS integration tests with authenticated admin/housemate users and end-to-end tests for scoring, no-repeat/backup, wager ties, task overrides and immunity-week state.
 - Initialize the game pool for each season after season creation.
