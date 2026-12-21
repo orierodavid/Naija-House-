@@ -1,0 +1,142 @@
+[
+  {
+    "slug": "rice",
+    "name": "Long-grain rice",
+    "unit": "kg",
+    "price_ngn": 2200,
+    "active": true
+  },
+  {
+    "slug": "beans",
+    "name": "Brown beans",
+    "unit": "kg",
+    "price_ngn": 1800,
+    "active": true
+  },
+  {
+    "slug": "tomatoes",
+    "name": "Fresh tomatoes",
+    "unit": "kg",
+    "price_ngn": 1500,
+    "active": true
+  },
+  {
+    "slug": "pepper",
+    "name": "Scotch bonnet pepper",
+    "unit": "kg",
+    "price_ngn": 2500,
+    "active": true
+  },
+  {
+    "slug": "onions",
+    "name": "Onions",
+    "unit": "kg",
+    "price_ngn": 1300,
+    "active": true
+  },
+  {
+    "slug": "palm-oil",
+    "name": "Palm oil",
+    "unit": "litre",
+    "price_ngn": 2800,
+    "active": true
+  },
+  {
+    "slug": "vegetable-oil",
+    "name": "Vegetable oil",
+    "unit": "litre",
+    "price_ngn": 3200,
+    "active": true
+  },
+  {
+    "slug": "chicken",
+    "name": "Chicken",
+    "unit": "kg",
+    "price_ngn": 6500,
+    "active": true
+  },
+  {
+    "slug": "beef",
+    "name": "Beef",
+    "unit": "kg",
+    "price_ngn": 7500,
+    "active": true
+  },
+  {
+    "slug": "fish",
+    "name": "Fresh fish",
+    "unit": "kg",
+    "price_ngn": 5000,
+    "active": true
+  },
+  {
+    "slug": "stock-cubes",
+    "name": "Seasoning cubes",
+    "unit": "pack",
+    "price_ngn": 600,
+    "active": true
+  },
+  {
+    "slug": "salt",
+    "name": "Salt",
+    "unit": "kg",
+    "price_ngn": 700,
+    "active": true
+  },
+  {
+    "slug": "crayfish",
+    "name": "Ground crayfish",
+    "unit": "kg",
+    "price_ngn": 4200,
+    "active": true
+  },
+  {
+    "slug": "garri",
+    "name": "Garri",
+    "unit": "kg",
+    "price_ngn": 1200,
+    "active": true
+  },
+  {
+    "slug": "yam",
+    "name": "Yam",
+    "unit": "tuber",
+    "price_ngn": 1800,
+    "active": true
+  },
+  {
+    "slug": "plantain",
+    "name": "Plantain",
+    "unit": "kg",
+    "price_ngn": 1600,
+    "active": true
+  },
+  {
+    "slug": "eggs",
+    "name": "Eggs",
+    "unit": "crate",
+    "price_ngn": 5500,
+    "active": true
+  },
+  {
+    "slug": "vegetables",
+    "name": "Leafy vegetables",
+    "unit": "bunch",
+    "price_ngn": 700,
+    "active": true
+  },
+  {
+    "slug": "spaghetti",
+    "name": "Spaghetti",
+    "unit": "pack",
+    "price_ngn": 1200,
+    "active": true
+  },
+  {
+    "slug": "coconut-milk",
+    "name": "Coconut milk",
+    "unit": "litre",
+    "price_ngn": 2200,
+    "active": true
+  }
+]
