@@ -1,0 +1,14 @@
+begin;
+select plan(10);
+select has_table('public','stage06_settings','settings table exists');
+select has_table('public','pantry_items','pantry catalog exists');
+select has_table('public','pantry_prices','pantry prices exist');
+select has_table('public','weekly_food_budgets','weekly budgets exist');
+select has_table('public','weekly_house_roles','weekly roles exist');
+select has_table('public','chore_assignments','chore assignments exist');
+select has_table('public','cooking_sessions','cooking sessions exist');
+select has_table('public','cooking_session_items','price snapshots exist');
+select has_table('public','meal_viewer_ratings','viewer ratings exist');
+select has_function('public','stage06_submit_meal_rating',array['uuid','smallint','smallint','smallint','smallint'],'rating RPC exists');
+select * from finish();
+rollback;
