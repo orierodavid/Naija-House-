@@ -20,6 +20,8 @@
 - [x] Client cannot directly write wager entries or task results.
 - [x] Private game answer keys are admin/service-role only.
 - [x] Server-side attempt deadlines and scoring RPCs.
+- [x] Retried starts, identical submissions, wager entries, task submissions, reviews, perk choices, tie decisions and explicit reuse are idempotent.
+- [x] Speed Tap requests use a stable client action UUID; RPC execution is restricted to service role.
 - [x] Admin tie/empty-pool alerts published to Supabase Realtime.
 - [x] pg_cron scheduler installed.
 
@@ -27,7 +29,7 @@
 - [x] Shared TypeScript game catalogue and runtime.
 - [x] Shared task/wager types.
 - [x] Edge Functions deployed with JWT verification.
-- [x] 36 pgTAP assertions passed in dev.
+- [x] 63 pgTAP assertions passed in dev (36 core + 15 retry/RPC-permission + 12 runtime retry tests).
 - [ ] Vitest/TypeScript tests run after root test tooling is agreed.
 - [ ] Full authenticated-user gameplay integration test.
 - [x] Mobile-first reusable React game player and 15 per-game modules added under `apps/web/src/games/`.
