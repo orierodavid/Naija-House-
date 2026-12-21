@@ -28,24 +28,40 @@ Dev applied migrations:
 - `stage06_chores_cooking_viewer_judging`
 - `stage06_budget_cooking_and_role_controls`
 - `stage06_role_assignment_function_fix`
+- `stage06_automatic_meal_judging_close`
+- `stage06_role_allocation_and_cred_floor`
+- `stage06_permissions_and_chore_cred_guard`
+
+Repository SQL migration sources are split into:
+- `20261221213000_stage06_chores_cooking_viewer_judging.sql`
+- `20261221213100_stage06_budget_cooking_and_role_controls.sql`
+- `20261221213200_stage06_role_assignment_function_fix.sql`
+- `20261221213300_stage06_automatic_meal_judging_close.sql`
+- `20261221213400_stage06_role_allocation_and_cred_floor.sql`
+- `20261221213500_stage06_permissions_and_cooking_workflow.sql`
+- `20261221213600_stage06_cooking_session_budget_guard.sql`
+
+The migration SQL files are the source snapshots to reconcile carefully before a clean production replay; the development project was iterated with apply_migration, so the migration names and timestamps in Supabase history are not identical to repository filenames.
 
 Repository migration snapshot: `supabase/migrations/20261221213000_stage06_chores_cooking_viewer_judging.sql` (must be reconciled with applied SQL before production merge).
 
 ## Known incomplete items / release blockers
-- Role assignment RPC currently supports admin assignment/override with reason, but automated HOH deadline fallback, wager-winner claim workflow and random allocation are not yet implemented.
-- Chore daily generation/completion and House Cred zero-floor ledger enforcement need end-to-end integration.
-- Cooking client UI and route integration are not complete.
-- Viewer judging closure needs a scheduled worker/pg_cron job; currently the RPC enforces the close timestamp on submission and an admin/service invocation is needed to finalize.
-- Simulation's probabilistic disaster uses client/shared engine for preview; authoritative server simulation must be added before production.
-- Pantry JSON is seed data; automated import/upsert is not yet wired.
-- TypeScript tests authored but not run; repository test runner setup must be confirmed.
-- No E2E/authenticated RLS test suite run. Do not treat this stage as production complete.
+- The HOH can choose cook; wager winner can claim cleaner/shopper/waste manager; admin randomization fills remaining roles and warns when fewer than four active housemates. The HOH selection deadline and automatic random-cook fallback are not yet scheduled because no deadline time was approved.
+- Admin role override RPC requires a reason. The database prevents one housemate holding two roles in a week.
+- Chore assignment records and skip/excuse RPCs exist, but daily chore generation, completion flow, and notice-card data wiring still need implementation.
+- Skipped-chore House Cred uses the existing append-only ledger, a 2-point default setting, and clamps the deduction to current available balance. Ledger source constraint now accepts `skipped_chore`.
+- Cook-only meal creation RPC snapshots pantry prices and enforces the weekly spend ceiling. UI currently has display cards and a viewer rating panel, but does not yet wire authenticated Supabase calls or provide the complete ingredient-picker/admin controls.
+- Admin setting UI for food budget, chore penalty, chaos odds, and judging duration is not built; backend settings rows and RLS are present.
+- Meal judging automatically finalizes via pg_cron each minute. The viewer rating RPC enforces role, 0–10 scores, one row per viewer/session, edits before expiry, and rejects late submissions.
+- Shared cooking simulation and unit tests are authored but cannot be run until the monorepo test runner/package setup is available. No `apps/web/package.json`, `packages/shared/package.json`, or Next.js layout scaffold was found on the inspected branch.
+- SQL structural/RLS checks were executed; the 18-assertion pgTAP check returned `ok 18` for the final RLS/table assertions. The earlier draft test had incorrect pgTAP signatures and was corrected.
+- No authenticated viewer/housemate/admin integration tests or browser E2E tests have run. Do not treat this stage as production complete.
 
 ## Environment variables
-No new secrets. Use existing server-only Supabase URL and service-role configuration only in trusted server functions; never expose service role to browser.
+No new secrets or Edge Functions were added. Existing server-only Supabase URL and service-role configuration remain server-side only; never expose service role to browser.
 
 ## Scheduled jobs
-No Stage 6 scheduled job installed yet.
+- `stage06-finalize-meal-judging`: pg_cron every minute; closes expired viewer meal judging sessions, calculates category averages and writes the public house event.
 
 ## Assumptions
 - Meal category totals are arithmetic averages, not weighted.
