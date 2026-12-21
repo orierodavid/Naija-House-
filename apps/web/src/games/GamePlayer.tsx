@@ -56,6 +56,7 @@ export default function GamePlayer({ game, onStartAttempt, onSubmitAttempt, onRe
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [lastTap, setLastTap] = useState("");
+  const [pendingTapId, setPendingTapId] = useState<string | null>(null);
 
   const questions = useMemo(() => records(challenge.questions), [challenge]);
   const sceneA = useMemo(() => strings(challenge.scene_a), [challenge]);
@@ -100,6 +101,9 @@ export default function GamePlayer({ game, onStartAttempt, onSubmitAttempt, onRe
     setError("");
     try {
       const started: GameStartPayload = await onStartAttempt();
+      if (started.attemptStatus !== "started") {
+        throw new Error("This game attempt has already been used.");
+      }
       setChallenge(started.challenge);
       setAttemptId(started.attemptId);
       setServerStartedAt(started.serverStartedAt);
@@ -139,10 +143,13 @@ export default function GamePlayer({ game, onStartAttempt, onSubmitAttempt, onRe
     if (!onRecordAction || !attemptId || busy) return;
     setBusy(true);
     setError("");
+    const clientActionId = pendingTapId ?? crypto.randomUUID();
+    setPendingTapId(clientActionId);
     try {
-      const action = await onRecordAction(attemptId);
+      const action = await onRecordAction(attemptId, clientActionId);
       const label = signals[action.signal_index] ?? "Signal " + (action.signal_index + 1);
       setLastTap("Tap recorded at " + label + ". The server checks the timing.");
+      setPendingTapId(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Tap could not be recorded.");
     } finally {
