@@ -30,7 +30,8 @@
 - [x] 36 pgTAP assertions passed in dev.
 - [ ] Vitest/TypeScript tests run after root test tooling is agreed.
 - [ ] Full authenticated-user gameplay integration test.
-- [ ] Mobile-first React game shell integrated after repository structure is supplied.
+- [x] Mobile-first reusable React game player and 15 per-game modules added under `apps/web/src/games/`.
+- [ ] Mount the player in a housemate route after the Next.js `src/app` scaffold exists.
 - [ ] Provisional game scoring and House Cred values approved for production.
 
 ## Release
