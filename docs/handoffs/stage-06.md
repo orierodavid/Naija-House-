@@ -5,7 +5,7 @@
 - Stage 1–5 files are not intentionally edited.
 - Admin-editable pantry catalog and NGN prices; seed source: `supabase/seed/pantry.json`. Database is authoritative; JSON is seed input only.
 - Default weekly food budget ₦50,000, game money only. Editable until the week opens. Cooking session stores budget and ingredient price snapshots.
-- Four roles: cook, cleaner, shopper, waste manager. When the Monday HOH winner is confirmed in `weekly_state`, a server-side trigger opens a five-minute cook-selection window. HOH may choose any active housemate, including self. If no choice is saved by expiry, a private server function assigns a random eligible active housemate. A 15-second pg_cron sweep processes expired windows, so fallback occurs within at most 15 seconds after the five-minute deadline. Choice and fallback lock the same window row and cannot overwrite each other. Wager winner may claim one non-cook role; remaining roles random. No double roles. If active housemates < four, admin must decide with warning. Admin overrides require reason.
+- Four roles: cook, cleaner, shopper, waste manager. When the Monday HOH winner is confirmed in `weekly_state`, a server-side trigger opens a five-minute cook-selection window. HOH may choose any active housemate, including self. If no choice is saved by expiry, a private server function assigns a random eligible active housemate. A 15-second pg_cron sweep processes expired windows, so fallback occurs within at most 15 seconds after the five-minute deadline. If fewer than four active housemates remain, the system does not guess: it marks the window for admin decision and creates an admin alert. Choice and fallback lock the same window row and cannot overwrite each other. Wager winner may claim one non-cook role; remaining roles random. No double roles. If active housemates < four, admin must decide with warning. Admin overrides require reason.
 - Daily chores by assigned role. Skipped chore penalty defaults to 2 House Cred, configurable, floor at zero. Excused chore requires reason. Skips create notice events.
 - Character stats: Strategy reduces ingredient spend; Chaos changes disaster chance; Temper and Charm produce simulation reaction flags. Admin controls chaos base chance.
 - Meal judge: viewers. One rating per viewer per meal; editable until close. Four 0–10 scores: taste, portions, budget, creativity. Default 30 minutes, admin-configurable. Admin opens the window; close timestamp is persisted. Result is arithmetic category averages plus viewer count.
@@ -38,6 +38,7 @@ Dev applied migrations:
 - `stage06_excused_chore_cred_refund`
 - `stage06_hoh_cook_selection_window`
 - `stage06_cook_selection_permission_fix`
+- `stage06_cook_fallback_low_housemate_guard`
 
 Repository SQL migration sources are split into:
 - `20261221213000_stage06_chores_cooking_viewer_judging.sql`
@@ -53,12 +54,13 @@ Repository SQL migration sources are split into:
 - `20261221214000_stage06_excused_chore_cred_refund.sql`
 - `20261221216000_stage06_hoh_cook_selection_window.sql`
 - `20261221216100_stage06_cook_selection_permission_fix.sql`
+- `20261221216200_stage06_cook_fallback_low_housemate_guard.sql`
 
 The migration SQL files are the source snapshots to reconcile carefully before a clean production replay; the development project was iterated with apply_migration, so the migration names and timestamps in Supabase history are not identical to repository filenames.
 
 
 ## Known incomplete items / release blockers
-- The HOH cook-selection workflow is now implemented: HOH winner confirmation opens a five-minute server-side window; HOH can choose any active housemate including self; after expiry a 15-second cron worker assigns a random eligible active housemate. The selected cook is recorded as `hoh` or `random`. The same row lock serializes manual choice and fallback, preventing late overwrites. Admin override remains reason-required.
+- The HOH cook-selection workflow is now implemented: HOH winner confirmation opens a five-minute server-side window; HOH can choose any active housemate including self; after expiry a 15-second cron worker assigns a random eligible active housemate. The selected cook is recorded as `hoh` or `random`. The same row lock serializes manual choice and fallback, preventing late overwrites. If fewer than four active housemates remain, automatic selection is blocked and an admin alert is created. Admin override remains reason-required.
 - Admin role override RPC requires a reason. The database prevents one housemate holding two roles in a week.
 - Chore assignment records and skip/excuse RPCs exist, but daily chore generation, completion flow, and notice-card data wiring still need implementation.
 - Skipped-chore House Cred uses the existing append-only ledger, a 2-point default setting, and clamps the deduction to current available balance. Ledger source constraint now accepts `skipped_chore`. If an admin excuses a chore after it was skipped, the prior deduction is refunded once using the existing `task_result_adjustment` source type.
