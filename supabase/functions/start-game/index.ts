@@ -20,5 +20,5 @@ Deno.serve(async(req:Request)=>{
  ]);
  if(ge||ke) return new Response(JSON.stringify({error:"Game challenge is not configured"}),{status:503,headers:cors});
  const challenge=key.answer_key?.public_challenge??game.public_config;
- return new Response(JSON.stringify({attempt_id:attempt.id,session:{id:session.id,type:session.session_type,opens_at:session.opens_at,closes_at:session.closes_at},game,challenge,server_started_at:attempt.started_at,server_deadline:attempt.deadline_at}),{status:200,headers:cors});
+ return new Response(JSON.stringify({attempt_id:attempt.id,session:{id:session.id,type:session.session_type,opens_at:session.opens_at,closes_at:session.closes_at},game,challenge,server_started_at:attempt.started_at,server_deadline:attempt.deadline_at,attempt_status:attempt.status}),{status:200,headers:cors});
 });
