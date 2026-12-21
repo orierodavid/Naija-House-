@@ -46,7 +46,8 @@ begin
    end if;
   end loop;
  end if;
- return case when tg_op='DELETE' then old else new end;
+ if tg_op='DELETE' then return old; end if;
+ return new;
 end $$;
 revoke all on function private.stage05_validate_enabled_catalog_capacity() from public,anon,authenticated;
 drop trigger if exists stage05_catalog_capacity_guard on public.game_catalog;
