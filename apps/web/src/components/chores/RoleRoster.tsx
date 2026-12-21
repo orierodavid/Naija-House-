@@ -1,3 +1,3 @@
-import type {HouseRole,RoleAssignment} from "@gist-house/shared/chores/types";
+import type {HouseRole,RoleAssignment} from "../../../../../packages/shared/src/chores/types";
 const labels:Record<HouseRole,string>={cook:"Cook",cleaner:"Cleaner",shopper:"Shopper",waste_manager:"Waste manager"};
 export function RoleRoster({assignments,warning}:{assignments:RoleAssignment[];warning?:string|null}){return <section className="rounded-2xl border p-4"><h2 className="font-semibold mb-3">This week’s house roles</h2>{warning&&<p role="alert" className="mb-3 text-sm">{warning}</p>}<ul className="space-y-2">{(["cook","cleaner","shopper","waste_manager"] as HouseRole[]).map(role=>{const a=assignments.find(x=>x.role===role);return <li key={role} className="flex justify-between gap-3"><span>{labels[role]}</span><b>{a?.housemateUserId??"Awaiting assignment"}</b></li>})}</ul></section>}
