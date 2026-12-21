@@ -31,6 +31,8 @@ Dev applied migrations:
 - `stage06_automatic_meal_judging_close`
 - `stage06_role_allocation_and_cred_floor`
 - `stage06_permissions_and_chore_cred_guard`
+- `stage06_role_allocation_and_cred_floor`
+- `stage06_admin_override_and_authoritative_simulation`
 
 Repository SQL migration sources are split into:
 - `20261221213000_stage06_chores_cooking_viewer_judging.sql`
@@ -40,17 +42,18 @@ Repository SQL migration sources are split into:
 - `20261221213400_stage06_role_allocation_and_cred_floor.sql`
 - `20261221213500_stage06_permissions_and_cooking_workflow.sql`
 - `20261221213600_stage06_cooking_session_budget_guard.sql`
+- `20261221213700_stage06_admin_override_and_authoritative_simulation.sql`
 
 The migration SQL files are the source snapshots to reconcile carefully before a clean production replay; the development project was iterated with apply_migration, so the migration names and timestamps in Supabase history are not identical to repository filenames.
 
 Repository migration snapshot: `supabase/migrations/20261221213000_stage06_chores_cooking_viewer_judging.sql` (must be reconciled with applied SQL before production merge).
 
 ## Known incomplete items / release blockers
-- The HOH can choose cook; wager winner can claim cleaner/shopper/waste manager; admin randomization fills remaining roles and warns when fewer than four active housemates. The HOH selection deadline and automatic random-cook fallback are not yet scheduled because no deadline time was approved.
+- The HOH can choose cook; wager winner can claim cleaner/shopper/waste manager; admin randomization fills remaining roles and warns when fewer than four active housemates. The HOH selection deadline and automatic random-cook fallback are not yet scheduled because no deadline time was approved. Admin overrides require a reason and are recorded as admin assignments.
 - Admin role override RPC requires a reason. The database prevents one housemate holding two roles in a week.
 - Chore assignment records and skip/excuse RPCs exist, but daily chore generation, completion flow, and notice-card data wiring still need implementation.
 - Skipped-chore House Cred uses the existing append-only ledger, a 2-point default setting, and clamps the deduction to current available balance. Ledger source constraint now accepts `skipped_chore`.
-- Cook-only meal creation RPC snapshots pantry prices and enforces the weekly spend ceiling. UI currently has display cards and a viewer rating panel, but does not yet wire authenticated Supabase calls or provide the complete ingredient-picker/admin controls.
+- Cook-only meal creation RPC snapshots pantry prices, enforces the weekly spend ceiling and applies character stats server-side: Strategy discounts ingredient spend (capped at 20%), Chaos changes disaster odds, Temper and Charm are retained as reaction modifiers. UI currently has display cards and a viewer rating panel, but does not yet wire authenticated Supabase calls or provide the complete ingredient-picker/admin controls.
 - Admin setting UI for food budget, chore penalty, chaos odds, and judging duration is not built; backend settings rows and RLS are present.
 - Meal judging automatically finalizes via pg_cron each minute. The viewer rating RPC enforces role, 0–10 scores, one row per viewer/session, edits before expiry, and rejects late submissions.
 - Shared cooking simulation and unit tests are authored but cannot be run until the monorepo test runner/package setup is available. No `apps/web/package.json`, `packages/shared/package.json`, or Next.js layout scaffold was found on the inspected branch.
