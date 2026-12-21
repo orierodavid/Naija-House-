@@ -15,9 +15,9 @@ export default function ApplicantEntryTest({seasonId}:Props){
  const [busy,setBusy]=useState(false);const [error,setError]=useState('');
  const [result,setResult]=useState<{character:ApplicantCharacterCard;traitScores:Record<TraitGroup,number>}|null>(null);
  const current=questions[step];
- const group=useMemo(()=>{const s:Record<TraitGroup,number>={chaos:0,charm:0,strategy:0,temper:0};let latest:TraitGroup|null=null;
- answers.slice(0,8).forEach(a=>{const q=questions.find(x=>x.id===a.questionId);const o=q?.answers.find(x=>x.id===a.answerId);if(o){s[o.trait]++;latest=o.trait;}});
- const high=Math.max(...traits.map(t=>s[t]));return latest&&s[latest]===high?latest:traits.find(t=>s[t]===high)!;},[answers,questions]);
+ const group=useMemo(()=>{const s:Record<TraitGroup,number>={chaos:0,charm:0,strategy:0,temper:0};const selected:TraitGroup[]=[];
+ answers.slice(0,8).forEach(a=>{const q=questions.find(x=>x.id===a.questionId);const o=q?.answers.find(x=>x.id===a.answerId);if(o){s[o.trait]++;selected.push(o.trait);}});
+ const high=Math.max(...traits.map(t=>s[t]));const tied=traits.filter(t=>s[t]===high);return [...selected].reverse().find(t=>tied.includes(t))??traits[0];},[answers,questions]);
  async function submit(){setBusy(true);setError('');try{const {data,error:invokeError}=await supabase.functions.invoke('submit-entry-test',{body:{answers,seasonId}});
  if(invokeError)throw new Error(invokeError.message);if(data?.error)throw new Error(data.error);setResult(data);
  }catch(e){setError(e instanceof Error?e.message:'Please try again.');}finally{setBusy(false);}}
