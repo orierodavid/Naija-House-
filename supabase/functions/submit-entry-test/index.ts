@@ -9,7 +9,7 @@ Deno.serve(async req=>{
  try{
   const authorization=req.headers.get('Authorization');if(!authorization)return reply({error:'Sign in to take the test.'},401);
   const url=Deno.env.get('SUPABASE_URL')!,anon=Deno.env.get('SUPABASE_ANON_KEY')!,secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  const userClient=createClient(url,anon,{global:{headers:{Authorization:authorization}});
+  const userClient=createClient(url,anon,{global:{headers:{Authorization:authorization}}});
   const {data:{user},error:authError}=await userClient.auth.getUser();if(authError||!user)return reply({error:'Your session has expired.'},401);
   const input=await req.json();const {scores,winner}=scoreEntryTest(input.answers,bank);
   const groups={chaos:['bimpe-fire','emeka-the-prophet','chidera-omo-lagos','baba-ibeji'],charm:['wale-showmance-king','slim-tall-tayo','hauwa-the-diva','iyabo-untouchable'],strategy:['sade-the-banker','mimi-gold','aunty-nkechi','pastor-tobi'],temper:['ngozi-dont-test-me','tunde-area-boy','coach-dayo']} as const;
