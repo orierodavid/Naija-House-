@@ -3,7 +3,8 @@
 ## Scope and compatibility
 - [x] New Stage 5 migrations only; no Stage 2–4 migration or function edited.
 - [x] Existing Stage 4 `weekly_state` column names preserved.
-- [x] One shared season-wide pool; used on first start; pre-score failure returns to pool.
+- [x] One shared season-wide pool; used on first start; pre-score failure returns to pool; backups must be different games.
+- [x] A season cannot go live without a sufficiently sized initialized pool; active seasons cannot disable games below capacity.
 - [x] Empty pool creates an admin alert and requires explicit oldest-used reuse.
 - [x] Wager entrants and skips stored; no contest for fewer than two entrants.
 - [x] Tiebreakers are 60 seconds; admin decision is limited to still-tied players and reason is event-logged.
@@ -26,7 +27,7 @@
 - [x] Shared TypeScript game catalogue and runtime.
 - [x] Shared task/wager types.
 - [x] Edge Functions deployed with JWT verification.
-- [x] 33 pgTAP assertions passed in dev.
+- [x] 35 pgTAP assertions passed in dev.
 - [ ] Vitest/TypeScript tests run after root test tooling is agreed.
 - [ ] Full authenticated-user gameplay integration test.
 - [ ] Mobile-first React game shell integrated after repository structure is supplied.
