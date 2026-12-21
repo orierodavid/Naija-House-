@@ -7,12 +7,12 @@
 - Stage 5 database migrations applied to dev.
 - Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
 - Minute scheduler installed and active.
-- 27 Stage 5 pgTAP assertions passed, including explicit checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
+- 36 Stage 5 pgTAP assertions passed, including explicit checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
 - TypeScript tests are authored but not executed: the repository base currently has no root `package.json`, TypeScript config, or test runner.
 - No Stage 5 PR opened yet. The mobile UI shell still needs to be integrated into the repository's agreed frontend structure.
 
 ## Approved rules implemented
-- One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; a different enabled backup game is selected, and the backup becomes used when it starts. Explicit oldest-used reuse also excludes disabled catalogue entries. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game. A season cannot go live without an initialized pool of the required size, and admins cannot disable catalogue entries below an active season's required capacity.
+- One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; a different enabled backup game is selected, and the backup becomes used when it starts. Explicit oldest-used reuse also excludes disabled catalogue entries. Explicit oldest-used reuse also excludes disabled catalogue entries. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game. A season cannot go live without an initialized pool of the required size, and admins cannot disable catalogue entries below an active season's required capacity.
 - A different content set on the same engine is a distinct catalogue entry.
 - Wager records both entered and skipped housemates. Highest score wins; lowest valid entrant loses. No entrants or one entrant means no contest. Top/bottom ties get a 60-second tiebreaker; if still tied, an admin chooses only from the housemates still tied, with a reason logged. Week advancement is blocked until the tie is decided.
 - Wager winner perk choices: one cosmetic, one assigned-chore swap, or choose cleaner/shopper/waste-manager role. Loser receives an extra chore. No wager output is wired into ratings, votes, immunity, nominations or eviction.
@@ -68,6 +68,10 @@ Private game answer keys are admin/service-role only. Attempts and timed actions
 19. `202612220180_stage05_admin_tie_candidate_guard.sql`
 20. `202612220190_stage05_wager_entry_window.sql`
 21. `202612220200_stage05_immunity_week_boundary_fix.sql`
+22. `202612220210_stage05_require_immunity_hoh_pair.sql`
+23. `202612220220_stage05_distinct_backup_game.sql`
+24. `202612220230_stage05_live_game_capacity_guard.sql`
+25. `202612220240_stage05_enabled_backup_filter.sql`
 
 ## SQL functions and triggers
 Core RPCs:
@@ -124,7 +128,7 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - Supabase security advisor reported 0 critical issues. There are 19 warning-level issues across the project, including Stage 5 SECURITY DEFINER RPCs that enforce admin/owner checks and use an empty search path; re-review before production.
 
 ## Tests
-- `supabase/tests/stage05_games.test.sql`: 27 pgTAP assertions passed against `gist-house-dev`.
+- `supabase/tests/stage05_games.test.sql`: 36 pgTAP assertions passed against `gist-house-dev`.
 - `supabase/tests/stage05_game_catalog.test.ts`: authored, not executed.
 - The Vitest test runner is not yet configured in the repository.
 - No real season/user gameplay fixture has been run end-to-end yet. There are currently no Stage 5 game sessions in the dev database; the game pool is initialized per season by calling `stage05_initialize_game_pool(p_season_id)`.
