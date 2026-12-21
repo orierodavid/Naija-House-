@@ -2,8 +2,10 @@ import {describe,expect,it} from 'vitest';
 import {scoreEntryTest} from '../functions/submit-entry-test/scoring';
 import bank from '../seed/entry-test-questions.json';
 const qs=bank as {id:number;answers:{id:string;text:string;trait:'chaos'|'charm'|'strategy'|'temper'}[]}[];
+const submit=(ids:string[])=>ids.map((answerId,i)=>({questionId:i+1,answerId})).concat([{questionId:9,answerId:'bimpe-fire'}]);
 describe('entry test scoring',()=>{
- it('awards exactly one point per scenario',()=>{const a=qs.map(q=>({questionId:q.id,answerId:q.answers[0].id})).concat([{questionId:9,answerId:'bimpe-fire'}]);const r=scoreEntryTest(a,qs);expect(Object.values(r.scores).reduce((x,y)=>x+y,0)).toBe(8);});
- it('uses latest question to break a tie',()=>{const ids=['1a','2a','3a','4a','5a','6a','7a','8b'];const a=ids.map((answerId,i)=>({questionId:i+1,answerId})).concat([{questionId:9,answerId:'bimpe-fire'}]);expect(scoreEntryTest(a,qs).winner).toBe('charm');});
+ it('awards exactly one point per scenario',()=>{const r=scoreEntryTest(submit(qs.map(q=>q.answers[0].id)),qs);expect(Object.values(r.scores).reduce((x,y)=>x+y,0)).toBe(8);});
+ it('uses the latest question among tied top traits',()=>{expect(scoreEntryTest(submit(['1a','2a','3a','4a','5a','6a','7a','8b']),qs).winner).toBe('charm');});
+ it('ignores a later answer whose trait is not among the tied leaders',()=>{expect(scoreEntryTest(submit(['1a','2a','3d','4d','5c','6d','7d','8d']),qs).winner).toBe('chaos');});
  it('rejects missing or out-of-order answers',()=>{expect(()=>scoreEntryTest([],qs)).toThrow();expect(()=>scoreEntryTest([{questionId:2,answerId:'1a'}],qs)).toThrow();});
 });
