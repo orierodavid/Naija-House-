@@ -20,7 +20,9 @@ Deno.serve(async (req: Request) => {
   if (!admin) {
     const { data: membership } = await caller.from("housemates").select("id").eq("season_id", body.season_id).eq("user_id", user.id).eq("status", "active").maybeSingle();
     if (!membership) return new Response(JSON.stringify({ error: "Active housemate required" }), { status: 403, headers: cors });
-    if (body.visibility === "admin_only" || (body.visibility === "viewers" && body.event_type !== "private_chat")) return new Response(JSON.stringify({ error: "Housemates cannot create this visibility level except private chat events" }), { status: 403, headers: cors });
+    const ownDiaryEntry = body.event_type === "diary_room_entry" && body.visibility === "admin_only" && (body.subject_id == null || body.subject_id === user.id);
+    if ((body.visibility === "admin_only" && !ownDiaryEntry) || (body.visibility === "viewers" && body.event_type !== "private_chat")) return new Response(JSON.stringify({ error: "Housemates cannot create this visibility level except their own private diary entry or private chat events" }), { status: 403, headers: cors });
+    if (["diary_room_aired", "eviction_show_reveal", "nomination_reveal", "hoh_rating_reveal"].includes(body.event_type)) return new Response(JSON.stringify({ error: "Only admins can publish these events" }), { status: 403, headers: cors });
     if (body.event_type === "private_chat" && body.visibility !== "viewers") return new Response(JSON.stringify({ error: "Private chat events must be viewer-visible" }), { status: 400, headers: cors });
     if (body.event_type === "housemates_only_message" && !["housemates", "admin_only"].includes(body.visibility)) return new Response(JSON.stringify({ error: "Housemates-only messages cannot be shown to viewers" }), { status: 400, headers: cors });
   }
