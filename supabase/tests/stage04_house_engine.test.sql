@@ -30,5 +30,6 @@ select ok(to_regprocedure('public.advance_season_week(uuid,uuid,boolean,text,tex
 select ok(to_regprocedure('public.record_house_event(uuid,smallint,text,public.house_event_visibility,uuid,text,uuid,jsonb)') is not null,'event recorder exists');
 select ok(to_regprocedure('public.set_alliance_membership(uuid,uuid,text,boolean)') is not null,'alliance membership RPC exists');
 
+select * from results();
 select * from finish();
 rollback;
