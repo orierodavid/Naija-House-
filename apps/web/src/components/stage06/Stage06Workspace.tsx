@@ -170,7 +170,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
     </section>}
     {!isViewer&&isHousemate&&<section className="space-y-3">
       <h2 className="font-semibold">Your daily chores</h2>
-      {ownChores.filter(c=>c.housemate_user_id===user.id).map(c=><article key={c.id} className="rounded-xl border p-3 space-y-2"><div className="flex justify-between"><b>{c.chore_key.replaceAll("_"," ")}</b><span className="text-xs capitalize">{c.status}</span></div><p className="text-xs text-neutral-500">{c.chore_date}</p>{c.status==="assigned"&&<div className="flex gap-2"><button className="rounded-lg bg-black px-3 py-2 text-sm text-white" onClick={()=>void runAction(()=>completeChore(c.id))}>Complete</button><button className="rounded-lg border px-3 py-2 text-sm" onClick={()=>void skipChore(c.id)}>Skip chore</button></div>}</article>)}
+      {ownChores.filter(c=>c.housemate_user_id===user.id).map(c=><article key={c.id} className="rounded-xl border p-3 space-y-2"><div className="flex justify-between"><b>{c.chore_key.replaceAll("_"," ")}</b><span className="text-xs capitalize">{c.status}</span></div><p className="text-xs text-neutral-500">{c.chore_date}</p>{c.status==="assigned"&&<div className="flex gap-2"><button className="rounded-lg bg-black px-3 py-2 text-sm text-white" onClick={()=>void runAction(()=>completeChore(c.id))}>Complete</button></div>}</article>)}
       {!ownChores.some(c=>c.housemate_user_id===user.id)&&<p className="text-sm text-neutral-500">No chores assigned yet.</p>}
     </section>}
     {!isViewer&&<section className="space-y-3">
