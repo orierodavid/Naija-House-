@@ -34,6 +34,7 @@ Dev applied migrations:
 - `stage06_permissions_and_chore_cred_guard`
 - `stage06_admin_override_and_authoritative_simulation`
 - `stage06_daily_chore_generation_and_completion`
+- `stage06_budget_write_lock_and_spend_serialization`
 
 Repository SQL migration sources are split into:
 - `20261221213000_stage06_chores_cooking_viewer_judging.sql`
@@ -45,6 +46,7 @@ Repository SQL migration sources are split into:
 - `20261221213600_stage06_cooking_session_budget_guard.sql`
 - `20261221213700_stage06_admin_override_and_authoritative_simulation.sql`
 - `20261221213800_stage06_daily_chore_generation.sql`
+- `20261221213900_stage06_budget_write_lock_and_spend_serialization.sql`
 
 The migration SQL files are the source snapshots to reconcile carefully before a clean production replay; the development project was iterated with apply_migration, so the migration names and timestamps in Supabase history are not identical to repository filenames.
 
