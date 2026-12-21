@@ -1,0 +1,4 @@
+-- See stage-06 handoff: this is the consolidated Stage 6 schema snapshot.
+-- Applied in dev as migrations stage06_chores_cooking_viewer_judging,
+-- stage06_budget_cooking_and_role_controls and stage06_role_assignment_function_fix.
+-- The source SQL for this snapshot is maintained in this handoff's migration notes.
