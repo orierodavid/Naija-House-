@@ -2,7 +2,7 @@
 
 ## Status
 
-Files are prepared for branch `stage-02-characters` in `orierodavid/Naija-House-`. The branch exists. The files have not yet been committed. No Supabase projects are connected to this ChatGPT account, so the migration and tests have not been executed against a database.
+Files are prepared for branch `stage-02-characters` in `orierodavid/Naija-House-`. The five Stage 2 files are committed on the branch, and a pull request is open. No Supabase projects are connected to this ChatGPT account, so the migration and tests have not been executed against a database.
 
 The source catalog contains all **15 characters**. The public JSON seed contains the 15 card records and excludes secret text.
 
