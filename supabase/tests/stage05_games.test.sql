@@ -1,5 +1,5 @@
 begin;
-select plan(35);
+select plan(36);
 insert into public.seasons(id,name,season_weeks,housemates_start,finalists,immunity_weeks)
 values('11111111-1111-1111-1111-111111111111'::uuid,'Stage 5 test season',8,15,5,2);
 insert into auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -53,5 +53,6 @@ select throws_ok($q$update public.weekly_state set hoh_user_id='22222222-2222-22
 select ok(pg_get_functiondef('public.stage05_release_failed_game(uuid,uuid)'::regprocedure) like '%game_id<>v.game_id%','backup selection excludes the failed game');
 select ok(exists(select 1 from pg_trigger where tgrelid='public.seasons'::regclass and tgname='stage05_season_game_capacity_guard'),'a season cannot go live without enough initialized game entries');
 select ok(exists(select 1 from pg_trigger where tgrelid='public.game_catalog'::regclass and tgname='stage05_catalog_capacity_guard'),'admin cannot disable games below active-season capacity');
+select ok(pg_get_functiondef('public.stage05_release_failed_game(uuid,uuid)'::regprocedure) like '%g.enabled%' and pg_get_functiondef('public.stage05_admin_reuse_oldest_game(uuid,smallint,text,uuid)'::regprocedure) like '%g.enabled%','backup and reuse only select enabled catalogue games');
 select * from finish();
 rollback;
