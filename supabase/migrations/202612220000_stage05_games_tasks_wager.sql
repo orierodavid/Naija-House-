@@ -148,7 +148,7 @@ create policy game_catalog_admin on public.game_catalog for all to authenticated
 create policy game_keys_admin on public.game_answer_keys for all to authenticated using(public.is_admin()) with check(public.is_admin());
 create policy pool_admin on public.season_game_pool for all to authenticated using(public.is_admin()) with check(public.is_admin());
 create policy sessions_admin on public.game_sessions for all to authenticated using(public.is_admin()) with check(public.is_admin());
-create policy sessions_housemate_read on public.game_sessions for select to authenticated using(public.is_housemate_in_season(season_id));
+create policy sessions_housemate_read on public.game_sessions for select to authenticated using(private.is_housemate_in_season(season_id));
 create policy attempts_admin on public.game_attempts for all to authenticated using(public.is_admin()) with check(public.is_admin());
 create policy attempts_self on public.game_attempts for select to authenticated using(user_id=auth.uid());
 create policy wager_entries_admin on public.wager_entries for all to authenticated using(public.is_admin()) with check(public.is_admin());
