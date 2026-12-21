@@ -1,7 +1,7 @@
 begin;
 select plan(27);
 insert into public.seasons(id,name,season_weeks,housemates_start,finalists,immunity_weeks)
-values('11111111-1111-1111-1111-111111111111','Stage 5 test season',8,15,5,2);
+values('11111111-1111-1111-1111-111111111111'::uuid,'Stage 5 test season',8,15,5,2);
 select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
 select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
 select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
@@ -25,9 +25,9 @@ select ok(not has_table_privilege('authenticated','public.game_actions','INSERT'
 select ok(to_regprocedure('public.stage05_record_game_action(uuid,uuid)') is not null,'server-timestamped action RPC exists');
 select ok((select count(*)=24 from public.game_catalog where (public_config->>'duration_seconds')::integer between 30 and 240),'all games have bounded server durations');
 select ok(exists(select 1 from pg_trigger where tgrelid='public.season_weeks'::regclass and tgname='stage05_create_weekly_state_after_week'),'new weeks automatically receive weekly state');
-select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111',5),'week 5 is not an immunity week');
-select ok(public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111',6),'week 6 is an immunity week');
-select ok(public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111',7),'week 7 is an immunity week');
-select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111',8),'finale week 8 is not an immunity week');
+select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,5::smallint),'week 5 is not an immunity week');
+select ok(public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,6::smallint),'week 6 is an immunity week');
+select ok(public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,7::smallint),'week 7 is an immunity week');
+select ok(not public.stage05_is_immunity_week('11111111-1111-1111-1111-111111111111'::uuid,8::smallint),'finale week 8 is not an immunity week');
 select * from finish();
 rollback;
