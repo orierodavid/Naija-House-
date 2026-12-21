@@ -12,7 +12,7 @@
 - No Stage 5 PR opened yet. The mobile UI shell still needs to be integrated into the repository's agreed frontend structure.
 
 ## Approved rules implemented
-- One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; a different backup game is selected, and the backup becomes used when it starts. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game.
+- One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; a different backup game is selected, and the backup becomes used when it starts. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game. A season cannot go live without an initialized pool of the required size, and admins cannot disable catalogue entries below an active season's required capacity.
 - A different content set on the same engine is a distinct catalogue entry.
 - Wager records both entered and skipped housemates. Highest score wins; lowest valid entrant loses. No entrants or one entrant means no contest. Top/bottom ties get a 60-second tiebreaker; if still tied, an admin chooses only from the housemates still tied, with a reason logged. Week advancement is blocked until the tie is decided.
 - Wager winner perk choices: one cosmetic, one assigned-chore swap, or choose cleaner/shopper/waste-manager role. Loser receives an extra chore. No wager output is wired into ratings, votes, immunity, nominations or eviction.
