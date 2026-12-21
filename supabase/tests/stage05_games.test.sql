@@ -2,6 +2,22 @@ begin;
 select plan(31);
 insert into public.seasons(id,name,season_weeks,housemates_start,finalists,immunity_weeks)
 values('11111111-1111-1111-1111-111111111111'::uuid,'Stage 5 test season',8,15,5,2);
+insert into auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+values
+ ('22222222-2222-2222-2222-222222222222','authenticated','authenticated','stage5-test-a@invalid.local','','{"role":"housemate"}','{}',now(),now()),
+ ('33333333-3333-3333-3333-333333333333','authenticated','authenticated','stage5-test-b@invalid.local','','{"role":"housemate"}','{}',now(),now());
+insert into public.character_assignments(season_id,character_id,user_id) values
+ ('11111111-1111-1111-1111-111111111111','bfb1fc99-3f23-47cb-aef0-58ffcb819c2c','22222222-2222-2222-2222-222222222222'),
+ ('11111111-1111-1111-1111-111111111111','65d69023-1f5f-465b-aa98-6b33b765f25f','33333333-3333-3333-3333-333333333333');
+insert into public.housemates(season_id,user_id,character_id) values
+ ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222','bfb1fc99-3f23-47cb-aef0-58ffcb819c2c'),
+ ('11111111-1111-1111-1111-111111111111','33333333-3333-3333-3333-333333333333','65d69023-1f5f-465b-aa98-6b33b765f25f');
+insert into public.season_weeks(season_id,week_number) values
+ ('11111111-1111-1111-1111-111111111111',5),
+ ('11111111-1111-1111-1111-111111111111',6),
+ ('11111111-1111-1111-1111-111111111111',8);
+update public.weekly_state set hoh_user_id='22222222-2222-2222-2222-222222222222',immunity_winner_user_id='22222222-2222-2222-2222-222222222222'
+where season_id='11111111-1111-1111-1111-111111111111' and week_number=6;
 select ok((select count(*)=24 from public.game_catalog),'24 game entries seeded for 8-week season');
 select ok((select count(distinct slug)=24 from public.game_catalog),'game slugs are unique');
 select ok((select count(*)=24 from public.game_answer_keys),'every game has a private answer key');
