@@ -6,7 +6,7 @@ const categories:(keyof Scores)[]=["taste","portions","budget","creativity"];
 export function MealJudgingPanel({sessionId,closesAt,initialRating,onSubmit}:Props){
  const [scores,setScores]=useState<Scores>(initialRating??{taste:5,portions:5,budget:5,creativity:5});
  const [remaining,setRemaining]=useState(0);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
- useEffect(()=>{setScores(initialRating??{taste:5,portions:5,budget:5,creativity:5})},[sessionId,initialRating]);
+ useEffect(()=>{setScores(initialRating??{taste:5,portions:5,budget:5,creativity:5})},[sessionId,initialRating?.taste,initialRating?.portions,initialRating?.budget,initialRating?.creativity]);
  useEffect(()=>{if(!closesAt)return;const tick=()=>setRemaining(Math.max(0,Math.ceil((new Date(closesAt).getTime()-Date.now())/1000)));tick();const id=window.setInterval(tick,1000);return()=>window.clearInterval(id)},[closesAt]);
  const closed=remaining===0;const clock=useMemo(()=>Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0"),[remaining]);
  async function submit(){setBusy(true);setMessage("");try{await onSubmit(scores);setMessage("Your rating has been saved. You can update it before time runs out.")}catch(e){setMessage(e instanceof Error?e.message:"Could not save rating.")}finally{setBusy(false)}}
