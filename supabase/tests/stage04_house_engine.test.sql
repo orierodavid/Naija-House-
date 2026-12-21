@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(21);
 
 select has_table('public','seasons','seasons exists');
 select has_table('public','season_weeks','season_weeks exists');
