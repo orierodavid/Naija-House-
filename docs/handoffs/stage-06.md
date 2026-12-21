@@ -148,3 +148,13 @@ Stage 6 database foundation, viewer judging timer backend, cook-selection window
 - CI run `50915039961` passed both `npm run typecheck` and `npm run build` after the monorepo-root configuration fix and admin pantry UI integration. The workflow's lockfile-commit step also completed successfully; run `50915247332` passed both TypeScript checking and the production build after the lockfile was generated.
 - Still outstanding before merge: run authenticated browser/E2E tests with real admin, housemate and viewer test accounts; reconcile the repository SQL migration files with the development project's migration history and prove a clean-database replay; review the full Stage 2–5 SECURITY DEFINER advisor findings with their owners. No Stage 1–5 source files were intentionally changed.
 - The PR remains a draft and must not be merged until the outstanding verification is complete. David remains responsible for the eventual merge path; ChatGPT has not merged anything.
+
+
+## Clean migration replay and CI setup — 2026-12-21
+
+- The repository previously had no `supabase/config.toml`, so the migration chain could not be replayed with the Supabase CLI from a clean checkout.
+- Added `supabase/config.toml` with local project ID `gist-house` and Postgres major version 17, matching the dev database's Postgres 17.12.
+- Added `.github/workflows/stage06-db-replay.yml`. It starts a fresh local Supabase stack, runs `supabase db reset --local --yes` to replay every checked-in migration from empty state, then runs the SQL pgTAP suite. This workflow uses only GitHub-hosted runner resources and does not create a paid Supabase branch or touch the dev project.
+- First clean-replay run: `50915828468`; queued/in progress at the time this handoff note was written. Web check run after adding the config/workflow: `50915828422`; queued/in progress at the time of writing. Do not mark clean replay complete until run 50915828468 finishes successfully.
+- Dev project migration history contains 14 Stage 6 migration entries. Repository has 14 Stage 6 migration files. The applied names and file basenames are not all identical because migrations were applied through the Supabase management tool with explicit names; local replay will validate the checked-in SQL sequence, but does not rewrite or reconcile the remote dev migration ledger. Keep that distinction explicit.
+- No Supabase development branch exists for this project. A paid branch is not required for the local clean-replay workflow.
