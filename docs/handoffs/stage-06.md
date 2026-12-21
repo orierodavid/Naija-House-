@@ -125,3 +125,15 @@ No new secrets or Edge Functions were added. Existing server-only Supabase URL a
 
 ### Final status
 Stage 6 database foundation, viewer judging timer backend, cook-selection window backend and 15-second fallback cron, pantry seed, shared cooking simulation, component scaffolds and handoff are committed on the stage branch and deployed to development. This is **not production-complete** and must remain a draft PR until the release blockers above are closed and the SQL migration sequence is reconciled and tested on a clean database.
+
+
+## Authenticated web UI integration — 2026-12-21
+- Added a Next.js 16 app foundation under `apps/web` (app metadata/layout, Tailwind/PostCSS config, TypeScript config, pinned runtime dependencies, login page, and environment template). Copy `.env.example` to `.env.local` and supply the Supabase project URL and publishable key. No service-role key is used in browser code.
+- Added a cookie-backed Supabase browser client via `@supabase/ssr` and Next.js 16 `src/proxy.ts` session refresh using `auth.getClaims()`. The login screen uses password sign-in; account creation remains controlled by the existing admin/onboarding process.
+- Connected housemate chores and cooking routes to authenticated reads and the existing Stage 6 RPCs. Housemates can complete their own chores; admin-only skip/forgive actions remain restricted by database authorization. Admin can generate daily chores, override roles with a reason, randomize remaining roles, update Stage 6 settings, and open viewer meal judging.
+- Connected the HOH cook-choice panel to `stage06_hoh_choose_cook`; role and cook-window updates refresh through Supabase Realtime subscriptions, with a 10-second refresh fallback while a cook-selection window or judging session is active.
+- Added a signed-in viewer meal page at `/meals`. Viewer rating writes call `stage06_submit_meal_rating`; RLS keeps each viewer's rating private and the database finalizer publishes only aggregate scores.
+- The app uses the authenticated browser session and database RLS/RPC checks; it does not use a service-role key. The browser never computes authoritative meal spend, Strategy discount, Chaos outcome, or final rating averages.
+- Files: `apps/web/src/components/stage06/Stage06Workspace.tsx`, `apps/web/src/lib/supabase/client.ts`, `apps/web/src/proxy.ts`, `apps/web/src/app/login/page.tsx`, `apps/web/src/app/meals/page.tsx`, housemate route pages, and the app config files.
+- Verification status: database pgTAP assertions from the prior Stage 6 pass remain 26/26. This UI integration commit has not yet been installed/built or browser-tested in this environment; generate and commit `apps/web/package-lock.json` with npm install, then run typecheck/build and authenticated browser tests using seeded admin, housemate, and viewer accounts. Confirm the project has Realtime enabled for the Stage 6 tables; the workspace also polls active timed windows as a fallback.
+- Remaining release blockers: admin pantry item/price CRUD UI, complete authenticated browser/E2E coverage, migration-history reconciliation and clean database replay. This PR remains draft and not merge-ready.

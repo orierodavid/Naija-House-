@@ -1,2 +1,2 @@
-import { RoleRoster } from "../../../components/chores/RoleRoster";
-export default function ChoresPage(){return <main className="mx-auto w-full max-w-md space-y-4 p-4"><h1 className="text-2xl font-bold">House Chores</h1><RoleRoster assignments={[]} warning="Role assignments will appear when the weekly roster is published."/></main>}
+import { Stage06Workspace } from "../../../components/stage06/Stage06Workspace";
+export default function ChoresPage(){return <Stage06Workspace audience="housemate"/>}

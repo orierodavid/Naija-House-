@@ -1,2 +1,2 @@
-import { MealResultCard } from "../../../components/cooking/MealResultCard";
-export default function CookingPage(){return <main className="mx-auto w-full max-w-md space-y-4 p-4"><h1 className="text-2xl font-bold">House Kitchen</h1><p className="text-sm text-neutral-600">See the latest meal and viewer judging result.</p><MealResultCard dishName="No meal published yet" spentNgn={0} budgetNgn={50000}/></main>}
+import { Stage06Workspace } from "../../../components/stage06/Stage06Workspace";
+export default function CookingPage(){return <Stage06Workspace audience="housemate"/>}

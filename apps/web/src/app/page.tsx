@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function Home(){return <main className="mx-auto max-w-md space-y-4 p-6"><h1 className="text-3xl font-bold">Gist House</h1><p>Sign in to access your house kitchen and chores, or open viewer meal judging.</p><Link className="block rounded-xl border p-3" href="/login">Sign in</Link><Link className="block rounded-xl border p-3" href="/chores">Housemate kitchen & chores</Link><Link className="block rounded-xl border p-3" href="/meals">Viewer meal judging</Link></main>}
