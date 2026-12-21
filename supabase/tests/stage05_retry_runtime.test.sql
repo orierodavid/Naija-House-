@@ -1,4 +1,5 @@
 begin;
+create temporary table retry_test_output(result text);
 select plan(12);
 
 insert into public.seasons(id,name,season_weeks,housemates_start,finalists,immunity_weeks)
@@ -44,21 +45,21 @@ from public.task_catalog t where t.enabled order by t.created_at limit 1;
 
 select set_config('request.jwt.claim.role','service_role',true);
 
-select is(
+insert into retry_test_output select is(
   (select (public.stage05_start_attempt(s.id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).id
    from public.game_sessions s where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=1 and s.session_type='hoh'),
   (select (public.stage05_start_attempt(s.id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).id
    from public.game_sessions s where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=1 and s.session_type='hoh'),
   'repeated start returns the same attempt ID'
 );
-select is(
+insert into retry_test_output select is(
   (select count(*)::integer from public.game_attempts a join public.game_sessions s on s.id=a.session_id
    where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=1 and s.session_type='hoh'),
   1,
   'repeated start creates only one attempt'
 );
 
-select is(
+insert into retry_test_output select is(
   (select (public.stage05_submit_attempt(a.id,'{"order":["Ojuelegba","Yaba","CMS"]}'::jsonb,30,1000)).server_score
    from public.game_attempts a join public.game_sessions s on s.id=a.session_id
    where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=1 and s.session_type='hoh'),
@@ -67,14 +68,14 @@ select is(
    where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=1 and s.session_type='hoh'),
   'repeated identical game submission returns the stored score'
 );
-select is(
+insert into retry_test_output select is(
   (select count(*)::integer from public.game_attempts a join public.game_sessions s on s.id=a.session_id
    where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=1 and s.session_type='hoh' and a.status='submitted'),
   1,
   'repeated submission leaves one submitted attempt'
 );
 
-select is(
+insert into retry_test_output select is(
   (select (public.stage05_start_attempt(s.id,'cccccccc-cccc-4ccc-8ccc-cccccccccccc')).id
    from public.game_sessions s where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=2 and s.session_type='hoh'),
   (select (public.stage05_start_attempt(s.id,'cccccccc-cccc-4ccc-8ccc-cccccccccccc')).id
@@ -82,7 +83,7 @@ select is(
   'repeated Speed Tap start returns the same attempt'
 );
 
-select is(
+insert into retry_test_output select is(
   (select (public.stage05_record_game_action(a.id,'cccccccc-cccc-4ccc-8ccc-cccccccccccc','dddddddd-dddd-4ddd-8ddd-dddddddddddd')).id
    from public.game_attempts a join public.game_sessions s on s.id=a.session_id
    where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=2 and s.session_type='hoh'),
@@ -91,7 +92,7 @@ select is(
    where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=2 and s.session_type='hoh'),
   'repeated Speed Tap action ID returns the same server action'
 );
-select is(
+insert into retry_test_output select is(
   (select count(*)::integer from public.game_actions ga join public.game_attempts a on a.id=ga.attempt_id
    join public.game_sessions s on s.id=a.session_id
    where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.week_number=2 and s.session_type='hoh'),
@@ -102,30 +103,30 @@ select is(
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 
-select lives_ok(
+insert into retry_test_output select lives_ok(
   $$select public.stage05_enter_wager(s.id,'entered') from public.game_sessions s
     where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.session_type='wager'$$,
   'first wager choice is recorded'
 );
-select lives_ok(
+insert into retry_test_output select lives_ok(
   $$select public.stage05_enter_wager(s.id,'entered') from public.game_sessions s
     where s.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and s.session_type='wager'$$,
   'repeated identical wager choice succeeds'
 );
 
-select lives_ok(
+insert into retry_test_output select lives_ok(
   $q$select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
     from public.weekly_task_assignments a
     where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb$q$,
   'first task submission is recorded'
 );
-select lives_ok(
+insert into retry_test_output select lives_ok(
   $q$select public.stage05_submit_task(a.id,'{"done":true}'::jsonb)
     from public.weekly_task_assignments a
     where a.season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and a.housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb$q$,
   'repeated identical task submission succeeds'
 );
-select is(
+insert into retry_test_output select is(
   (select count(*)::integer from public.weekly_task_assignments
    where season_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
      and housemate_user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and submitted_at is not null),
@@ -134,4 +135,5 @@ select is(
 );
 
 select * from finish();
+select result from retry_test_output order by result;
 rollback;
