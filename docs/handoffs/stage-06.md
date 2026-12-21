@@ -168,3 +168,13 @@ Stage 6 database foundation, viewer judging timer backend, cook-selection window
 - Added `docs/handoffs/stage-06-migration-reconciliation.md` with the exact remote dev ledger inventory and repository source sequence. The remote dev ledger has 14 Stage 6 entries, but several names differ from repository source migration basenames (including private budget guard vs cooking session budget guard). We did not alter the remote ledger or run migration repair: the management migration list exposes names/versions, not the original applied SQL bodies, so a blind repair would be unsafe.
 - Added `docs/security/stage02-05-definer-review.md`. Read-only review of dev advisor findings: 19 authenticated-callable Stage 2–5 SECURITY DEFINER functions; all inspected functions are owned by postgres, use explicit empty search_path, and use admin/service/housemate-owner checks as documented. Also 11 RLS auth-initplan performance warnings and 30 multiple-permissive-policy warnings. No Stage 2–5 migrations or database objects were changed; owner approval and role-matrix tests remain required before production.
 - Stage 6 still needs authenticated browser/E2E verification with actual admin, housemate, and viewer test accounts. No credentials for those accounts are available in this repository context, so no real-account browser run is claimed.
+
+
+## Authenticated browser test harness — 2026-12-21
+
+- Added Playwright 1.57.0 as a web dev dependency and `npm run e2e`.
+- Added `apps/web/scripts/e2e/seed-local.mjs`, which creates ephemeral local-only admin, four housemate, and viewer Auth users and seeds a four-housemate live season, role roster, weekly food budget, pantry item/price, and a chore. These credentials are test fixtures only and are never sent to or created in `gist-house-dev`.
+- Added `apps/web/e2e/stage06-auth.spec.ts` covering admin controls and viewer denial, housemate chores and non-admin/non-viewer restrictions, viewer meal screen and housemate denial, and signed-out access.
+- Added `.github/workflows/stage06-e2e.yml`, which starts an isolated local Supabase stack, replays migrations, creates synthetic test accounts, builds the production app, and runs Chromium tests. It uses no live Supabase project or real user credentials.
+- E2E workflow run `50917264885` was in progress at last check; do not mark browser tests passed until its final Playwright step succeeds. The separate clean replay run `50917264921` was queued at last check.
+- Real-account testing against `gist-house-dev` remains a separate manual sign-off. No real user credentials were available or used.
