@@ -43,7 +43,7 @@ function initialOrder(challenge: Readonly<Record<string, unknown>>): string[] {
 }
 
 export default function GamePlayer(props: GamePlayerProps) {
-  const { game, challenge, attemptId, serverDeadline, onSubmitAttempt, onRecordAction } = props;
+  const { game, challenge, attemptId, serverDeadline, serverStartedAt, onSubmitAttempt, onRecordAction } = props;
   const [phase, setPhase] = useState<Phase>("setup");
   const [answers, setAnswers] = useState<GameAnswers>({});
   const [order, setOrder] = useState<string[]>(() => initialOrder(challenge));
@@ -52,7 +52,6 @@ export default function GamePlayer(props: GamePlayerProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [lastTap, setLastTap] = useState<string>("");
-  const [playStartedAt, setPlayStartedAt] = useState<number | null>(null);
   const [memoryPhase, setMemoryPhase] = useState<"show" | "recall">("show");
 
   const questions = useMemo(() => records(challenge.questions), [challenge.questions]);
@@ -97,7 +96,6 @@ export default function GamePlayer(props: GamePlayerProps) {
     });
   }
   function startPlaying() {
-    setPlayStartedAt(Date.now());
     setOrder(initialOrder(challenge));
     setMemoryPhase("show");
     setPhase("play");
@@ -139,8 +137,8 @@ export default function GamePlayer(props: GamePlayerProps) {
   }
 
   const title = text(challenge.prompt, game.instructions);
-  const activeSignal = signals.length && playStartedAt !== null
-    ? signals[Math.floor(Math.max(0, Date.now() - playStartedAt) / 5000) % signals.length]
+  const activeSignal = signals.length && Number.isFinite(Date.parse(serverStartedAt))
+    ? signals[Math.floor(Math.max(0, Date.now() - Date.parse(serverStartedAt)) / 5000) % signals.length]
     : "";
 
   if (phase === "result" && result) {
@@ -222,7 +220,7 @@ export default function GamePlayer(props: GamePlayerProps) {
           {(game.engineKey === "memory" || game.engineKey === "logic-grid" || game.engineKey === "route-planning" || game.engineKey === "queue-logic" || game.engineKey === "prioritisation") && (
             <div className="grid gap-2">
               <p className="text-sm font-semibold">
-                {game.engineKey === "memory" && memoryPhase === "show" ? "Memorise this order. It will be hidden shortly." : "Put these in the correct order. Use the arrows to move an item."}
+                {game.engineKey === "memory" && memoryPhase === "show" ? "Memorise this order before the items are mixed." : "Put these in the correct order. Use the arrows to move an item."}
               </p>
               {order.map((item, index) => {
                 const switchRow = records(challenge.switches).find((row) => String(row.id ?? row.label) === item);
