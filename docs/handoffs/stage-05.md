@@ -8,8 +8,10 @@
 - Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
 - Minute scheduler installed and active.
 - 36 Stage 5 pgTAP assertions passed, including explicit checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
-- TypeScript tests are authored but not executed: the repository has no root `package.json`, TypeScript config, or test runner; Stage 3 component files exist under `apps/web/src/components`, but the app manifest and route scaffold are not present.
-- Draft PR #4 is open, targeting `stage-04-house-engine`. The mobile UI shell still needs to be integrated before the PR is marked ready.
+- TypeScript tests are authored but not executed: the repository has no root `package.json`, TypeScript config, or test runner.
+- The repository structure document was supplied. The mobile-first reusable player and 15 per-game modules now live under `apps/web/src/games/`.
+- `start-game` is deployed as version 2 and returns the server start timestamp for Speed Tap display synchronisation.
+- Draft PR #4 remains open, targeting `stage-04-house-engine`. There is still no Next.js `src/app` route scaffold or `apps/web/package.json`, so the player is reusable UI but not yet mounted on a housemate route.
 
 ## Approved rules implemented
 - One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; a different enabled backup game is selected, and the backup becomes used when it starts. Explicit oldest-used reuse also excludes disabled catalogue entries. Explicit oldest-used reuse also excludes disabled catalogue entries. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game. A season cannot go live without an initialized pool of the required size, and admins cannot disable catalogue entries below an active season's required capacity.
@@ -138,6 +140,15 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - `packages/shared/src/games/runtime.ts`
 - `packages/shared/src/tasks/types.ts`
 
+## Mobile game UI
+- `apps/web/src/games/GamePlayer.tsx`: shared setup, play, score and result experience; mobile-sized controls; client sends answers only and displays server score.
+- `apps/web/src/games/types.ts`: typed challenge, submission and timed-action contract.
+- `apps/web/src/games/registry.ts`: registry for 15 game concepts.
+- 15 per-game folders under `apps/web/src/games/`, each exporting its engine and catalogue slugs.
+- `apps/web/src/games/README.md`: housemate-route integration instructions.
+- The player supports question inputs, ordering, pattern selection, sorting, text-scene difference selection and server-recorded Speed Tap actions.
+- The `start-game` response includes `server_started_at` and `server_deadline`; the client uses these for display only. Server timestamps and scoring remain authoritative.
+
 ## Assumptions requiring product confirmation before production
 - Generic game scoring currently seeds 10 points per correct answer.
 - Speed Tap uses 5-second signal windows, a 1.5-second fast-response threshold, +10 for a correct fast tap and -5 for a false tap. This is an implementation default, not a previously locked product rule.
@@ -147,7 +158,7 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - The scheduler anchors a week opened on Sunday to the following Monday's WAT schedule.
 
 ## Outstanding work
-- Integrate the mobile-first game UI into the agreed Next.js app structure. The repository has Stage 3 component files under `apps/web/src/components`, but no root or `apps/web` package manifest, app routes, or `supabase/config.toml`; wait for the user's intended structure before adding UI/tooling.
+- Mount `GamePlayer` in the future housemate game route once the Next.js `apps/web/src/app` scaffold and `apps/web/package.json` exist. The supplied architecture specifies the target folder structure; the current repository does not yet contain the app route scaffold.
 - Add and run the full Vitest/TypeScript suite once the root test runner is agreed.
 - Add full RLS integration tests with authenticated admin/housemate users and end-to-end tests for scoring, no-repeat/backup, wager ties, task overrides and immunity-week state.
 - Initialize the game pool for each season after season creation.
@@ -173,4 +184,4 @@ The SQL RPCs and private trigger helpers are listed above. Shared TypeScript exp
 24 catalogue entries (15 concepts) for the default 8-week season; 10-point correct-answer scoring; provisional speed-tap scoring/timing; 1–2 House Cred task rewards; Sunday week-opening anchor; Stage 6 consumes the stored wager chore/role perk.
 
 ### Open questions
-Confirm provisional scoring and House Cred values before production. Send the intended repository structure (or the current app scaffold) so the mobile game UI can be integrated without inventing a conflicting layout.
+Confirm provisional scoring and House Cred values before production. The Next.js app route scaffold and `apps/web/package.json` are not yet in the repository. The game player is ready to be mounted when that app shell is created.
