@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(41);
 select has_table('public','stage06_settings','settings table exists');
 select has_table('public','pantry_items','pantry catalog exists');
 select has_table('public','pantry_prices','pantry prices exist');
@@ -34,5 +34,75 @@ select ok(not has_function_privilege('anon','public.stage06_submit_meal_rating(u
 select ok(position('HOH selection window' in pg_get_functiondef('public.stage06_assign_role(uuid,smallint,text,uuid,text)'::regprocedure)) > 0,'admin cook override cannot race a pending HOH selection');
 select ok(position('Assign the cook before randomizing' in pg_get_functiondef('public.stage06_randomize_remaining_roles(uuid,smallint)'::regprocedure)) > 0,'remaining roles cannot be randomized before cook is assigned');
 select ok(position('status = ''pending''' in pg_get_functiondef('public.stage06_randomize_remaining_roles(uuid,smallint)'::regprocedure)) > 0,'remaining role randomization waits for cook selection window');
+
+create temp table stage06_actual_signature on commit drop as
+with target_tables as (
+  select c.oid,c.relname,c.relrowsecurity,c.relforcerowsecurity
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relkind in ('r','p')
+    and c.relname in ('stage06_settings','pantry_items','pantry_prices','weekly_food_budgets','weekly_house_roles','chore_assignments','cooking_sessions','cooking_session_items','meal_viewer_ratings','stage06_cook_selection_windows','house_cred_ledger')
+),
+table_sig as (
+ select string_agg(
+   t.relname||'|'||t.relrowsecurity||'|'||t.relforcerowsecurity||'|'||
+   coalesce((select string_agg(a.attnum||':'||a.attname||':'||format_type(a.atttypid,a.atttypmod)||':'||a.attnotnull||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),';' order by a.attnum)
+     from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped),'')||'|'||
+   coalesce((select string_agg(conname||':'||pg_get_constraintdef(x.oid),';' order by conname) from pg_constraint x where x.conrelid=t.oid),'')||'|'||
+   coalesce((select string_agg(indexname||':'||indexdef,';' order by indexname) from pg_indexes i where i.schemaname='public' and i.tablename=t.relname),''),
+   E'\\n' order by t.relname) s
+ from target_tables t
+),
+policy_sig as (
+ select string_agg(tablename||':'||policyname||':'||cmd||':'||roles::text||':'||coalesce(qual,'')||':'||coalesce(with_check,''),E'\\n' order by tablename,policyname) s
+ from pg_policies where schemaname='public' and tablename in (select relname from target_tables)
+),
+trigger_sig as (
+ select string_agg(event_object_table||':'||trigger_name||':'||action_timing||':'||event_manipulation||':'||action_statement,E'\\n' order by event_object_table,trigger_name,event_manipulation) s
+ from information_schema.triggers where trigger_schema='public' and event_object_table in (select relname from target_tables union select 'weekly_state')
+),
+function_sig as (
+ select string_agg(n.nspname||':'||p.oid::regprocedure::text||':'||l.lanname||':'||p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
+   has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE')||':'||pg_get_functiondef(p.oid),
+   E'\\n' order by n.nspname,p.proname,p.oid::regprocedure::text) s
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
+ where n.nspname in ('public','private') and p.proname like 'stage06_%'
+),
+cron_sig as (
+ select string_agg(jobname||':'||schedule||':'||command||':'||active,E'\\n' order by jobname) s
+ from cron.job where jobname like 'stage06-%'
+),
+grant_sig as (
+ select string_agg(t.relname||':'||r||':'||
+   has_table_privilege(r,t.oid,'SELECT')||':'||has_table_privilege(r,t.oid,'INSERT')||':'||
+   has_table_privilege(r,t.oid,'UPDATE')||':'||has_table_privilege(r,t.oid,'DELETE'),E'\\n' order by t.relname,r) s
+ from target_tables t cross join unnest(array['anon','authenticated','service_role']) r
+),
+schema_sig as (
+ select string_agg(n.nspname||':'||has_schema_privilege('anon',n.oid,'USAGE')||':'||has_schema_privilege('authenticated',n.oid,'USAGE')||':'||has_schema_privilege('service_role',n.oid,'USAGE'),E'\\n' order by n.nspname) s
+ from pg_namespace n where n.nspname in ('public','private')
+)
+select
+ md5(coalesce((select s from table_sig),'')) as tables_hash,
+ md5(coalesce((select s from policy_sig),'')) as policies_hash,
+ md5(coalesce((select s from trigger_sig),'')) as triggers_hash,
+ md5(coalesce((select s from function_sig),'')) as functions_hash,
+ md5(coalesce((select s from cron_sig),'')) as cron_hash,
+ md5(coalesce((select s from grant_sig),'')) as grants_hash,
+ md5(coalesce((select s from schema_sig),'')) as schemas_hash,
+ (select count(*) from target_tables) as table_count,
+ (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.proname like 'stage06_%') as function_count,
+ (select count(*) from pg_policies where schemaname='public' and tablename in (select relname from target_tables)) as policy_count,
+ (select count(*) from information_schema.triggers where trigger_schema='public' and event_object_table in (select relname from target_tables union select 'weekly_state')) as trigger_count,
+ (select count(*) from cron.job where jobname like 'stage06-%') as cron_count
+from target_tables limit 1;
+
+select is((select table_count from stage06_actual_signature),11::bigint,'clean replay matches dev Stage 6 table inventory');
+select is((select tables_hash from stage06_actual_signature),'570834032604fb41a2f70ac6b76ee5db','clean replay table columns, defaults, constraints, indexes and RLS match dev');
+select is((select policies_hash from stage06_actual_signature),'f776584d86b3c5478da2fd8beadf967f','clean replay RLS policies match dev');
+select is((select triggers_hash from stage06_actual_signature),'d2d7addfc7628310a1673ec5fea84067','clean replay Stage 6 triggers match dev');
+select is((select functions_hash from stage06_actual_signature),'12b37f2c2cf80954454182ed5c13d60e','clean replay Stage 6 function bodies, security mode, search_path and grants match dev');
+select is((select cron_hash from stage06_actual_signature),'500b99e8930482cb772a82c9d916c42a','clean replay Stage 6 cron schedules and commands match dev');
+select is((select grants_hash||':'||(select schemas_hash from stage06_actual_signature) from stage06_actual_signature),'f9ed04d5f6cec6e34eaca7f9ede9b1d0:45bb676eec6cf9562a3669e2cb945651','clean replay table and schema grants match dev');
+
 select * from finish();
 rollback;
