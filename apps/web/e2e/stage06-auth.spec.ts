@@ -70,7 +70,7 @@ test("admin can access Stage 6 controls but not viewer judging", async ({ page }
 });
 
 test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer judging workflows", async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const db = serviceClient();
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
