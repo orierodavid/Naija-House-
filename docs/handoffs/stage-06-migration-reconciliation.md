@@ -64,3 +64,42 @@ The Supabase migration listing exposes version/name metadata, not the original S
 1. Export the dev schema (without data/secrets) and compare its Stage 6 tables, constraints, policies, functions, triggers, and cron jobs against the clean replay result.
 2. Resolve the two differing/missing migration-name entries by tracing the original applied SQL or reconstructing an audited equivalence map.
 3. Only then decide whether remote ledger repair is appropriate. Prefer leaving the dev ledger untouched if it already truthfully records the deployed changes and the repo's new chain is a clean bootstrap history.
+
+## Updated verification checkpoint — 2026-12-22
+
+The remote dev ledger now contains **18 Stage 6 entries**, matching the 18 checked-in Stage 6 migrations by count. Four follow-up migrations were applied normally to gist-house-dev after clean-replay review:
+
+| Source migration | Remote version | Remote name |
+|---|---:|---|
+| `20261222031400_stage06_role_claim_and_assignment_guardrails.sql` | `20261222103148` | `stage06_role_claim_and_assignment_guardrails` |
+| `20261222031500_stage06_wager_claim_rls_safe.sql` | `20261222103150` | `stage06_wager_claim_rls_safe` |
+| `20261222031600_stage06_admin_role_override_lock_security.sql` | `20261222110334` | `stage06_admin_role_override_lock_security` |
+| `20261222031700_stage06_viewer_rating_lock_security.sql` | `20261222110336` | `stage06_viewer_rating_lock_security` |
+
+These are ordinary additive Stage 6 migrations. **No existing migration ledger entries were renamed, repaired, deleted, or replayed against dev.** The four migrations update Stage 6 functions, policies, and execute grants; they do not rewrite user data.
+
+### Dev-versus-clean structural signature
+
+A deterministic signature test now compares the clean replay to the dev project across:
+
+- 11 relevant tables, including `house_cred_ledger`
+- 23 Stage 6 functions, including signatures, return types, language, SECURITY DEFINER mode, `search_path`, and execute grants
+- 25 relevant RLS policies
+- 4 relevant triggers
+- 2 Stage 6 cron jobs
+- table and schema grants
+
+Index comparison uses structural catalog fields rather than raw `pg_indexes.indexdef` text, and function comparison uses stable function/security metadata rather than formatting-sensitive `pg_get_functiondef` text. Business behavior is covered separately by the Stage 6 pgTAP assertions and authenticated browser tests. The parity test has 43 assertions and was run against dev successfully; the current clean-replay CI run must pass before this parity check is marked complete.
+
+### Defects found while expanding workflow tests
+
+- The wager claim originally compared against a Stage 5 outcome value (`completed`) that Stage 5 does not store. It now accepts the valid completed-result outcomes `decided` and `admin_tiebreak`. The winner-only claim uses a narrowly scoped SECURITY DEFINER RPC because Stage 5 wager results are admin-private under RLS.
+- Admin cook-role override used `SELECT ... FOR UPDATE` on the cook-selection window without UPDATE privileges. It now uses a narrowly scoped SECURITY DEFINER RPC with an empty search path and explicit admin authorization.
+- Viewer rating submission also locks the meal row to serialize rating writes against automatic finalization. Because viewers intentionally have no meal UPDATE policy, this is now a narrowly scoped SECURITY DEFINER RPC with explicit viewer authorization and a private rating table retained behind RLS.
+- Admin randomization is blocked while the HOH cook-selection window is pending and cannot randomize the cook before the cook has been assigned.
+
+These changes were made as new migrations 314–317; no earlier migration was edited.
+
+### Current status
+
+The dev project has the four follow-up migrations applied and the 43-assertion Stage 6 SQL test passes there. The clean replay and expanded browser E2E are running on the current branch. Do not mark parity or E2E complete until those GitHub runs finish successfully. The remote migration ledger remains untouched beyond recording the four new normal migrations.
