@@ -16,7 +16,7 @@ revoke all on function public.stage06_set_weekly_budget(uuid,smallint,numeric) f
 grant execute on function public.stage06_set_weekly_budget(uuid,smallint,numeric) to authenticated;
 create or replace function public.stage06_create_cooking_session(p_season_id uuid,p_week smallint,p_dish_name text,p_portions integer,p_items jsonb)
 returns uuid language plpgsql security invoker set search_path=''
-as $
+as $$
 declare v_cook uuid;v_budget numeric;v_raw numeric:=0;v_spent numeric:=0;v_prices jsonb;v_id uuid;
  v_strategy integer:=0;v_chaos integer:=0;v_temper integer:=0;v_charm integer:=0;v_base numeric:=10;v_discount numeric:=0;v_disaster_chance numeric:=0;v_disaster boolean:=false;v_sim jsonb;
 begin
@@ -41,4 +41,4 @@ begin
  select v_id,i.id,i.name,i.unit,(x->>'quantity')::numeric,p.price_ngn from jsonb_array_elements(p_items)x join public.pantry_items i on i.id=(x->>'pantry_item_id')::uuid
  join lateral(select price_ngn from public.pantry_prices pp where pp.pantry_item_id=i.id order by effective_from desc limit 1)p on true;
  return v_id;
-end$;
+end$$;
