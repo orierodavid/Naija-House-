@@ -13,6 +13,9 @@ on:
       - ".github/workflows/stage06-web-checks.yml"
 permissions:
   contents: write
+concurrency:
+  group: stage06-web-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -42,6 +45,8 @@ jobs:
             echo "Lockfile is already committed."
           else
             git -C "$GITHUB_WORKSPACE" commit -m "build(deps): commit Stage 6 web lockfile"
+            git -C "$GITHUB_WORKSPACE" fetch origin "$GITHUB_REF_NAME"
+            git -C "$GITHUB_WORKSPACE" rebase "origin/$GITHUB_REF_NAME"
             git -C "$GITHUB_WORKSPACE" push origin "HEAD:$GITHUB_REF_NAME"
           fi
       - run: npm run typecheck
