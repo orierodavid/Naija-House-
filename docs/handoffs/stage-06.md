@@ -189,3 +189,24 @@ Stage 6 database foundation, viewer judging timer backend, cook-selection window
 - Latest follow-up commit sequence: runner pin, Stage 6-only pgTAP scope, and local game-pool fixture. Recheck workflow runs from the final branch head before claiming the clean replay or browser tests pass.
 - The Stage 6 cooking-session function delimiter fix and serialized/rebased web lockfile commit workflow remain in place. Latest web build run `51026502809` passed install, typecheck, and production build.
 - Remote dev migration history remains untouched. No merge to `main`; PR #5 remains draft until all relevant checks and owner sign-offs are complete.
+
+
+## Current verification checkpoint — 2026-12-22 (supersedes earlier queued/in-progress notes)
+
+- Web checks run `51027716457` (#106) completed successfully: `npm run typecheck` and production `npm run build` passed.
+- Clean replay run `51027710436` (#66) completed successfully: the workflow replayed every checked-in migration from an empty local Supabase database, then ran `supabase/tests/stage06_chores_cooking.test.sql`; pgTAP reported 26/26 tests passed. The full Stage 2–5 test suite was not run in this workflow because its existing fixture failures are tracked above.
+- Authenticated browser E2E run `51027716504` (#13) completed successfully: four Playwright tests passed. Coverage includes admin access boundaries, housemate access boundaries and chore completion, viewer meal-page access boundaries, and signed-out denial. This uses isolated synthetic local accounts, not real dev-project users.
+- The DB replay and E2E runs were triggered immediately before the latest docs-only commit `45d1205edae317ba780025815f09c5df17aa5914`; application code and SQL migrations were unchanged by that docs-only commit.
+- Read-only inspection of `gist-house-dev` confirms the project is `ACTIVE_HEALTHY`, the ten Stage 6 tables exist with RLS enabled, the Stage 6 role/chore/cooking/meal policies exist, the weekly-state HOH trigger exists, and both `stage06-cook-selection-timeout` (15 seconds) and `stage06-finalize-meal-judging` (every minute) are installed.
+- Dev migration history contains 14 Stage 6 entries, matching the 14 repository Stage 6 migration files by count. The remote versions/names do not exactly match source filenames. No migration-ledger repair, migration reapplication, or destructive reconciliation has been performed.
+- The security advisor's 19 authenticated-callable SECURITY DEFINER warnings are all Stage 2–5 public functions; no Stage 6 public SECURITY DEFINER function appeared in that finding set. Stage 6's private SECURITY DEFINER helpers use empty search_path and role/owner checks where applicable; the private schema is not added to `supabase/config.toml` API schemas.
+- PR #5 remains open, draft, and reported mergeable by GitHub. No merge to `main` has occurred.
+
+## Remaining work before Stage 6 sign-off
+
+1. Complete a structural dev-versus-clean comparison of Stage 6 columns, constraints, indexes, function definitions/grants, RLS policies, triggers, and cron schedules. Keep the remote migration ledger untouched unless a separately reviewed reconciliation plan is approved.
+2. Expand browser integration tests beyond the current four access/chores checks to exercise HOH cook selection and timeout fallback, role claim/override, cooking session creation and budget enforcement, viewer rating insert/edit/deadline/finalization, admin pantry/price changes, and chore skip/excuse/House Cred refund.
+3. Run a manual walkthrough with real authorized admin, housemate, HOH, and viewer accounts in the dev project. Do not use synthetic CI credentials for this sign-off.
+4. Correct the older Stage 2–5 fixture suite only with explicit owner approval; it is not a Stage 6 code blocker and must not be silently changed here.
+
+PR stays draft until the schema comparison and manual sign-off are complete. David retains responsibility for merging.
