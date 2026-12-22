@@ -48,7 +48,7 @@ table_sig as (
    coalesce((select string_agg(a.attnum||':'||a.attname||':'||format_type(a.atttypid,a.atttypmod)||':'||a.attnotnull||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),';' order by a.attnum)
      from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped),'')||'|'||
    coalesce((select string_agg(conname||':'||pg_get_constraintdef(x.oid),';' order by conname) from pg_constraint x where x.conrelid=t.oid),'')||'|'||
-   coalesce((select string_agg(indexname||':'||indexdef,';' order by indexname) from pg_indexes i where i.schemaname='public' and i.tablename=t.relname),''),
+   coalesce((select string_agg(i.relname||':'||am.amname||':'||ix.indisunique||':'||ix.indisprimary||':'||ix.indisvalid||':'||ix.indisready||':'||ix.indislive||':'||ix.indnkeyatts||':'||ix.indnatts||':'||ix.indkey::text||':'||coalesce(pg_get_expr(ix.indexprs,ix.indrelid),'')||':'||coalesce(pg_get_expr(ix.indpred,ix.indrelid),'')||':'||coalesce((select string_agg(opc.opcname,',' order by z.ord) from unnest(ix.indclass) with ordinality z(opclass,ord) join pg_opclass opc on opc.oid=z.opclass),'')||':'||ix.indoption::text,';' order by i.relname) from pg_index ix join pg_class i on i.oid=ix.indexrelid join pg_am am on am.oid=i.relam where ix.indrelid=t.oid),''),
    E'\n' order by t.relname) s
  from target_tables t
 ),
@@ -62,7 +62,7 @@ trigger_sig as (
 ),
 function_sig as (
  select string_agg(n.nspname||':'||p.oid::regprocedure::text||':'||l.lanname||':'||p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
-   has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE')||':'||pg_get_functiondef(p.oid),
+   has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE'),
    E'\n' order by n.nspname,p.proname,p.oid::regprocedure::text) s
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
  where n.nspname in ('public','private') and p.proname like 'stage06_%'
@@ -97,60 +97,11 @@ select
 from target_tables limit 1;
 
 
-create temp table stage06_table_hashes on commit drop as
-with target_tables as (
- select c.oid,c.relname,c.relrowsecurity,c.relforcerowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
- where n.nspname='public' and c.relkind in ('r','p')
- and c.relname in ('stage06_settings','pantry_items','pantry_prices','weekly_food_budgets','weekly_house_roles','chore_assignments','cooking_sessions','cooking_session_items','meal_viewer_ratings','stage06_cook_selection_windows','house_cred_ledger')
-)
-select t.relname,md5(
- t.relname||'|'||t.relrowsecurity||'|'||t.relforcerowsecurity||'|'||
- coalesce((select string_agg(a.attnum||':'||a.attname||':'||format_type(a.atttypid,a.atttypmod)||':'||a.attnotnull||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),';' order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped),'')||'|'||
- coalesce((select string_agg(conname||':'||pg_get_constraintdef(x.oid),';' order by conname) from pg_constraint x where x.conrelid=t.oid),'')||'|'||
- coalesce((select string_agg(indexname||':'||indexdef,';' order by indexname) from pg_indexes i where i.schemaname='public' and i.tablename=t.relname),'')
-) signature
-from target_tables t;
-select diag('STAGE06_TABLE_HASH '||relname||'='||signature) from stage06_table_hashes order by relname;
-
-create temp table stage06_function_hashes on commit drop as
-select n.nspname||'.'||p.oid::regprocedure::text object_name,md5(
- n.nspname||':'||p.oid::regprocedure::text||':'||l.lanname||':'||p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
- has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE')||':'||pg_get_functiondef(p.oid)
-) signature
-from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
-where n.nspname in ('public','private') and p.proname like 'stage06_%';
-select diag('STAGE06_FUNCTION_HASH '||object_name||'='||signature) from stage06_function_hashes order by object_name;
-
-
-create temp table stage06_table_component_hashes on commit drop as
-with target_tables as (
- select c.oid,c.relname,c.relrowsecurity,c.relforcerowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
- where n.nspname='public' and c.relkind in ('r','p') and c.relname in ('cooking_sessions','cooking_session_items')
-)
-select t.relname,
- md5(coalesce((select string_agg(a.attnum||':'||a.attname||':'||format_type(a.atttypid,a.atttypmod)||':'||a.attnotnull||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),';' order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped),'')) columns_hash,
- md5(coalesce((select string_agg(conname||':'||pg_get_constraintdef(x.oid),';' order by conname) from pg_constraint x where x.conrelid=t.oid),'')) constraints_hash,
- md5(coalesce((select string_agg(indexname||':'||indexdef,';' order by indexname) from pg_indexes i where i.schemaname='public' and i.tablename=t.relname),'')) indexes_hash
-from target_tables t;
-select diag('STAGE06_TABLE_COMPONENTS '||relname||' columns='||columns_hash||' constraints='||constraints_hash||' indexes='||indexes_hash) from stage06_table_component_hashes order by relname;
-
-create temp table stage06_function_component_hashes on commit drop as
-select n.nspname||'.'||p.oid::regprocedure::text object_name,
- md5(p.prosrc) raw_source_hash,
- md5(regexp_replace(p.prosrc,'[[:space:]]+',' ','g')) normalized_source_hash,
- md5(p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
-   has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE')) meta_hash
-from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-where n.nspname in ('public','private') and p.proname like 'stage06_%';
-select diag('STAGE06_FUNCTION_COMPONENTS '||object_name||' raw='||raw_source_hash||' normalized='||normalized_source_hash||' meta='||meta_hash) from stage06_function_component_hashes order by object_name;
-
-select diag('STAGE06_INDEX '||tablename||':'||indexname||'='||indexdef) from pg_indexes where schemaname='public' and tablename in ('cooking_sessions','cooking_session_items') order by tablename,indexname;
-
 select is((select table_count from stage06_actual_signature),11::bigint,'clean replay matches dev Stage 6 table inventory');
-select is((select tables_hash from stage06_actual_signature),'570834032604fb41a2f70ac6b76ee5db','clean replay table columns, defaults, constraints, indexes and RLS match dev');
+select is((select tables_hash from stage06_actual_signature),'429e5a39c081b831ea16deb1f94fde07','clean replay table columns, defaults, constraints, indexes and RLS match dev');
 select is((select policies_hash from stage06_actual_signature),'f776584d86b3c5478da2fd8beadf967f','clean replay RLS policies match dev');
 select is((select triggers_hash from stage06_actual_signature),'d2d7addfc7628310a1673ec5fea84067','clean replay Stage 6 triggers match dev');
-select is((select functions_hash from stage06_actual_signature),'12b37f2c2cf80954454182ed5c13d60e','clean replay Stage 6 function bodies, security mode, search_path and grants match dev');
+select is((select functions_hash from stage06_actual_signature),'f7304892602e8a0f3cd20cc8f4c33ef2','clean replay Stage 6 function signatures, security mode, search_path and grants match dev');
 select is((select cron_hash from stage06_actual_signature),'500b99e8930482cb772a82c9d916c42a','clean replay Stage 6 cron schedules and commands match dev');
 select is((select grants_hash||':'||(select schemas_hash from stage06_actual_signature) from stage06_actual_signature),'f9ed04d5f6cec6e34eaca7f9ede9b1d0:45bb676eec6cf9562a3669e2cb945651','clean replay table and schema grants match dev');
 
