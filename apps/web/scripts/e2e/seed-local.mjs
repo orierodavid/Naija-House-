@@ -100,9 +100,13 @@ const { error: hohError } = await db.from("weekly_state").update({
 }).eq("season_id", season.id).eq("week_number", 1);
 if (hohError) throw hohError;
 
-const { error: settingsError } = await db.from("stage06_settings").update({
+const { error: settingsError } = await db.from("stage06_settings").upsert({
+  season_id: season.id,
+  weekly_food_budget_ngn: 50000,
+  skipped_chore_penalty: 2,
   meal_judging_minutes: 1,
-}).eq("season_id", season.id);
+  chaos_disaster_base_percent: 10,
+}, { onConflict: "season_id" });
 if (settingsError) throw settingsError;
 
 const { error: roleError } = await db.from("weekly_house_roles").insert({
@@ -144,21 +148,22 @@ const { error: wagerResultError } = await db.from("wager_results").insert({
 });
 if (wagerResultError) throw wagerResultError;
 
-const { error: budgetError } = await db.from("weekly_food_budgets").insert({
+const { error: budgetError } = await db.from("weekly_food_budgets").upsert({
   season_id: season.id,
   week_number: 1,
   budget_ngn: 50000,
-});
+}, { onConflict: "season_id,week_number" });
 if (budgetError) throw budgetError;
 
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+const choreDueDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const { error: choreError } = await db.from("chore_assignments").insert([
   {
     season_id: season.id,
     week_number: 1,
     housemate_user_id: users["housemate-1@gist-house.test"].id,
     role: "cook",
-    chore_date: today,
+    chore_date: choreDueDate,
     chore_key: "e2e_complete_me",
     status: "assigned",
   },
@@ -167,7 +172,7 @@ const { error: choreError } = await db.from("chore_assignments").insert([
     week_number: 1,
     housemate_user_id: users["housemate-1@gist-house.test"].id,
     role: "cook",
-    chore_date: today,
+    chore_date: choreDueDate,
     chore_key: "e2e_skip_me",
     status: "assigned",
   },
