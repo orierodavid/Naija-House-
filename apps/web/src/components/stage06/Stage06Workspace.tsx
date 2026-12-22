@@ -135,13 +135,13 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
   async function submitRating(scores:{taste:number;portions:number;budget:number;creativity:number}) {
     if(!activeSession) throw new Error("There is no open meal to rate.");
     await call("stage06_submit_meal_rating",{p_session_id:activeSession.id,p_taste:scores.taste,p_portions:scores.portions,p_budget:scores.budget,p_creativity:scores.creativity});
-    setMyRating(scores);await refresh();
+    setMyRating(scores);await refresh(true);
   }
   async function openJudging() {
     const session=sessions.find(s=>s.status==="cooked"||s.status==="ready"||!s.judging_opens_at);
     if(!session) throw new Error("No meal is waiting for judging.");
     const closes=await call("stage06_open_meal_judging",{p_session_id:session.id});
-    await refresh();return String(closes);
+    await refresh(true);return String(closes);
   }
   async function completeChore(id:string){await call("stage06_complete_chore",{p_chore_id:id});setNotice("Chore marked complete.");await refresh();}
   async function skipChore(id:string){await call("stage06_record_chore_skip",{p_chore_id:id});setNotice("Skipped chore recorded.");await refresh();}
