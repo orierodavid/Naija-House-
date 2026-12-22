@@ -49,36 +49,36 @@ table_sig as (
      from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped),'')||'|'||
    coalesce((select string_agg(conname||':'||pg_get_constraintdef(x.oid),';' order by conname) from pg_constraint x where x.conrelid=t.oid),'')||'|'||
    coalesce((select string_agg(indexname||':'||indexdef,';' order by indexname) from pg_indexes i where i.schemaname='public' and i.tablename=t.relname),''),
-   E'\\n' order by t.relname) s
+   E'\n' order by t.relname) s
  from target_tables t
 ),
 policy_sig as (
- select string_agg(tablename||':'||policyname||':'||cmd||':'||roles::text||':'||coalesce(qual,'')||':'||coalesce(with_check,''),E'\\n' order by tablename,policyname) s
+ select string_agg(tablename||':'||policyname||':'||cmd||':'||roles::text||':'||coalesce(qual,'')||':'||coalesce(with_check,''),E'\n' order by tablename,policyname) s
  from pg_policies where schemaname='public' and tablename in (select relname from target_tables)
 ),
 trigger_sig as (
- select string_agg(event_object_table||':'||trigger_name||':'||action_timing||':'||event_manipulation||':'||action_statement,E'\\n' order by event_object_table,trigger_name,event_manipulation) s
+ select string_agg(event_object_table||':'||trigger_name||':'||action_timing||':'||event_manipulation||':'||action_statement,E'\n' order by event_object_table,trigger_name,event_manipulation) s
  from information_schema.triggers where trigger_schema='public' and event_object_table in (select relname from target_tables union select 'weekly_state')
 ),
 function_sig as (
  select string_agg(n.nspname||':'||p.oid::regprocedure::text||':'||l.lanname||':'||p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
    has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE')||':'||pg_get_functiondef(p.oid),
-   E'\\n' order by n.nspname,p.proname,p.oid::regprocedure::text) s
+   E'\n' order by n.nspname,p.proname,p.oid::regprocedure::text) s
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
  where n.nspname in ('public','private') and p.proname like 'stage06_%'
 ),
 cron_sig as (
- select string_agg(jobname||':'||schedule||':'||command||':'||active,E'\\n' order by jobname) s
+ select string_agg(jobname||':'||schedule||':'||command||':'||active,E'\n' order by jobname) s
  from cron.job where jobname like 'stage06-%'
 ),
 grant_sig as (
  select string_agg(t.relname||':'||r||':'||
    has_table_privilege(r,t.oid,'SELECT')||':'||has_table_privilege(r,t.oid,'INSERT')||':'||
-   has_table_privilege(r,t.oid,'UPDATE')||':'||has_table_privilege(r,t.oid,'DELETE'),E'\\n' order by t.relname,r) s
+   has_table_privilege(r,t.oid,'UPDATE')||':'||has_table_privilege(r,t.oid,'DELETE'),E'\n' order by t.relname,r) s
  from target_tables t cross join unnest(array['anon','authenticated','service_role']) r
 ),
 schema_sig as (
- select string_agg(n.nspname||':'||has_schema_privilege('anon',n.oid,'USAGE')||':'||has_schema_privilege('authenticated',n.oid,'USAGE')||':'||has_schema_privilege('service_role',n.oid,'USAGE'),E'\\n' order by n.nspname) s
+ select string_agg(n.nspname||':'||has_schema_privilege('anon',n.oid,'USAGE')||':'||has_schema_privilege('authenticated',n.oid,'USAGE')||':'||has_schema_privilege('service_role',n.oid,'USAGE'),E'\n' order by n.nspname) s
  from pg_namespace n where n.nspname in ('public','private')
 )
 select
