@@ -97,6 +97,8 @@ select
 from target_tables limit 1;
 
 
+select diag('LOCAL_INDEX '||t.relname||':'||i.relname||':'||am.amname||':key='||ix.indkey::text||':class='||ix.indclass::text||':option='||ix.indoption::text||':nkey='||ix.indnkeyatts||':natt='||ix.indnatts||':unique='||ix.indisunique||':primary='||ix.indisprimary||':valid='||ix.indisvalid||':ready='||ix.indisready||':live='||ix.indislive||':expr='||coalesce(pg_get_expr(ix.indexprs,ix.indrelid),'')||':pred='||coalesce(pg_get_expr(ix.indpred,ix.indrelid),'')) from pg_index ix join pg_class i on i.oid=ix.indexrelid join pg_class t on t.oid=ix.indrelid join pg_am am on am.oid=i.relam where t.relname in ('cooking_sessions','cooking_session_items') order by t.relname,i.relname;
+
 select is((select table_count from stage06_actual_signature),11::bigint,'clean replay matches dev Stage 6 table inventory');
 select is((select tables_hash from stage06_actual_signature),'429e5a39c081b831ea16deb1f94fde07','clean replay table columns, defaults, constraints, indexes and RLS match dev');
 select is((select policies_hash from stage06_actual_signature),'f776584d86b3c5478da2fd8beadf967f','clean replay RLS policies match dev');
