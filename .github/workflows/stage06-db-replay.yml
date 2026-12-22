@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   clean-replay:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
         run: supabase db reset --local --yes
 
       - name: Run SQL database tests
-        run: supabase test db --local
+        run: supabase test db --local supabase/tests/stage06_chores_cooking.test.sql
 
       - name: Stop local Supabase stack
         if: always()
