@@ -126,7 +126,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
 
   async function chooseCook(id:string) {
     const data=await call("stage06_hoh_choose_cook",{p_season_id:seasonId,p_week:week,p_housemate_user_id:id});
-    await refresh();return data;
+    await refresh(true);return data;
   }
   async function cook(dish:string,portions:number,items:{pantryItemId:string;quantity:number}[]) {
     await call("stage06_create_cooking_session",{p_season_id:seasonId,p_week:week,p_dish_name:dish,p_portions:portions,p_items:items.map(x=>({pantry_item_id:x.pantryItemId,quantity:x.quantity}))});
