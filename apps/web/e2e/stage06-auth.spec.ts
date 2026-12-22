@@ -125,6 +125,7 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
 
   const { data: roles } = await db.from("weekly_house_roles")
     .select("role,housemate_user_id").eq("season_id", season.id).eq("week_number", 1);
+  if (!roles) throw new Error("Weekly roles were not returned.");
   expect(roles).toHaveLength(4);
   expect(roles.find((r) => r.role === "cook")?.housemate_user_id).toBe(housemate1Id);
   expect(roles.find((r) => r.role === "shopper")?.housemate_user_id).toBe(housemate4Id);
