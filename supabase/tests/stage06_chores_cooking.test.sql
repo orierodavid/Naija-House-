@@ -61,7 +61,7 @@ trigger_sig as (
  from information_schema.triggers where trigger_schema='public' and event_object_table in (select relname from target_tables union select 'weekly_state')
 ),
 function_sig as (
- select string_agg(n.nspname||':'||p.oid::regprocedure::text||':'||l.lanname||':'||p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
+ select string_agg(n.nspname||':'||p.oid::regprocedure::text||':'||l.lanname||':'||pg_get_function_result(p.oid)||':'||p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
    has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE'),
    E'\n' order by n.nspname,p.proname,p.oid::regprocedure::text) s
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
