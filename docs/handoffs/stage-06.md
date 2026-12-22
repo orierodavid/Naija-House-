@@ -178,3 +178,14 @@ Stage 6 database foundation, viewer judging timer backend, cook-selection window
 - Added `.github/workflows/stage06-e2e.yml`, which starts an isolated local Supabase stack, replays migrations, creates synthetic test accounts, builds the production app, and runs Chromium tests. It uses no live Supabase project or real user credentials.
 - E2E workflow run `50917264885` was in progress at last check; do not mark browser tests passed until its final Playwright step succeeds. The separate clean replay run `50917264921` was queued at last check.
 - Real-account testing against `gist-house-dev` remains a separate manual sign-off. No real user credentials were available or used.
+
+
+## CI failure triage and follow-up — 2026-12-22
+
+- The first corrected clean replay reached the SQL tests. The Stage 6 pgTAP file passed (26 assertions), but the all-files suite failed in pre-existing Stage 4/5 fixtures: Stage 4 test seasons are inserted directly as `live` without initializing the Stage 5 game pool (the Stage 5 live-season capacity guard correctly rejects them), and Stage 5 tests hard-code character UUIDs that are absent from the clean migration database. No Stage 2–5 test or migration files were changed because Stage 2–5 remediation requires explicit owner approval.
+- Scoped the Stage 6 database workflow to run `supabase test db --local supabase/tests/stage06_chores_cooking.test.sql` after a full clean migration replay. This keeps Stage 6 migration replay and its own 26 assertions verifiable without disguising or modifying the unrelated legacy fixture failures. The broader Stage 2–5 suite remains a separately tracked test-fixture issue.
+- The first browser E2E run reached Chromium installation but the GitHub-hosted `ubuntu-latest` image had moved to Ubuntu 26.04, which Playwright 1.57.0 does not support. Pinned both Stage 6 database and browser workflows to `ubuntu-24.04`.
+- Updated the isolated E2E seed to initialize the four-week season's ten-game Stage 5 game pool before changing the season phase to live; this satisfies the Stage 5 capacity guard without touching the dev project.
+- Latest follow-up commit sequence: runner pin, Stage 6-only pgTAP scope, and local game-pool fixture. Recheck workflow runs from the final branch head before claiming the clean replay or browser tests pass.
+- The Stage 6 cooking-session function delimiter fix and serialized/rebased web lockfile commit workflow remain in place. Latest web build run `51026502809` passed install, typecheck, and production build.
+- Remote dev migration history remains untouched. No merge to `main`; PR #5 remains draft until all relevant checks and owner sign-offs are complete.
