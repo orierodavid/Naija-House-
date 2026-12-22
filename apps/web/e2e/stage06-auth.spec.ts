@@ -89,6 +89,22 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   await signIn(adminPage, admin);
   await expect(adminPage.getByRole("button", { name: "Randomize remaining roles" })).toBeDisabled();
 
+  const adminRpc = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: adminRpcAuthError } = await adminRpc.auth.signInWithPassword(admin);
+  if (adminRpcAuthError) throw adminRpcAuthError;
+  const { data: initialSeason } = await db.from("seasons").select("id").eq("name", "Local E2E Test Season").single();
+  if (!initialSeason) throw new Error("The local E2E season was not found.");
+  const blockedCookOverride = await adminRpc.rpc("stage06_assign_role", {
+    p_season_id: initialSeason.id, p_week: 1, p_role: "cook",
+    p_housemate_user_id: (await db.auth.admin.listUsers({ page: 1, perPage: 100 })).data.users.find((u) => u.email === "housemate-2@gist-house.test")!.id,
+    p_reason: "Must not race the HOH window",
+  });
+  expect(blockedCookOverride.error?.message).toContain("HOH selection window");
+  const blockedEarlyRandomize = await adminRpc.rpc("stage06_randomize_remaining_roles", {
+    p_season_id: initialSeason.id, p_week: 1,
+  });
+  expect(blockedEarlyRandomize.error?.message).toContain("Wait for the HOH cook-selection window");
+
   // HOH chooses themselves inside the five-minute server-controlled window.
   await signIn(hohPage, housemate);
   await expect(hohPage.getByRole("heading", { name: "Choose this week’s cook" })).toBeVisible();
@@ -113,8 +129,19 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   // The completed Stage 5 wager winner can claim one non-cook role.
   await signIn(wagerPage, wagerWinner);
   await expect(wagerPage.getByRole("button", { name: "cook" })).toHaveCount(0);
+  const wagerRpc = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: wagerRpcAuthError } = await wagerRpc.auth.signInWithPassword(wagerWinner);
+  if (wagerRpcAuthError) throw wagerRpcAuthError;
+  const forbiddenCookClaim = await wagerRpc.rpc("stage06_wager_claim_role", {
+    p_season_id: initialSeason.id, p_week: 1, p_role: "cook",
+  });
+  expect(forbiddenCookClaim.error?.message).toContain("cannot claim cook");
   await wagerPage.getByRole("button", { name: "shopper" }).click();
   await expect(wagerPage.getByText("Wager perk role claimed.")).toBeVisible();
+  const duplicateWagerClaim = await wagerRpc.rpc("stage06_wager_claim_role", {
+    p_season_id: initialSeason.id, p_week: 1, p_role: "cleaner",
+  });
+  expect(duplicateWagerClaim.error?.message).toContain("already hold a role");
   await expect(wagerPage.getByText("Shopper").locator("..").getByText("Test Housemate 4")).toBeVisible();
 
   // Admin randomizes only the roles left after cook and wager winner claims.
@@ -130,6 +157,15 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   expect(roles.find((r) => r.role === "cook")?.housemate_user_id).toBe(housemate1Id);
   expect(roles.find((r) => r.role === "shopper")?.housemate_user_id).toBe(housemate4Id);
   expect(new Set(roles.map((r) => r.housemate_user_id)).size).toBe(4);
+
+  // A later pantry price update must not rewrite the meal's saved snapshot.
+  const riceCard = adminPage.locator("article").filter({ hasText: "Test rice" });
+  await riceCard.getByPlaceholder("New price (₦)").fill("2500");
+  await riceCard.getByRole("button", { name: "Save price" }).click();
+  await expect(adminPage.getByRole("status").filter({ hasText: "New price saved." })).toBeVisible();
+  const { data: riceSnapshot } = await db.from("cooking_session_items")
+    .select("unit_price_snapshot_ngn").eq("session_id", meal.id).single();
+  expect(Number(riceSnapshot?.unit_price_snapshot_ngn)).toBe(2000);
 
   // Admin pantry catalogue CRUD and immutable price history.
   await adminPage.getByLabel("New item").fill("Beans E2E");
@@ -267,6 +303,30 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   await expect(viewerPage.getByText("This area is for signed-in housemates and admins.")).toBeVisible();
   await hohPage.goto("/meals");
   await expect(hohPage.getByText("Viewer meal judging is available to signed-in viewer accounts only.")).toBeVisible();
+
+  // The admin may set a future week's budget before it opens, but cannot change week 1 after start.
+  const { error: week4Error } = await db.from("season_weeks").upsert(
+    { season_id: season.id, week_number: 4 },
+    { onConflict: "season_id,week_number" },
+  );
+  if (week4Error) throw week4Error;
+  const futureBudget = await adminRpc.rpc("stage06_set_weekly_budget", {
+    p_season_id: season.id, p_week: 4, p_budget: 52000,
+  });
+  expect(futureBudget.error).toBeNull();
+  const { data: futureBudgetRow } = await db.from("weekly_food_budgets")
+    .select("budget_ngn").eq("season_id", season.id).eq("week_number", 4).single();
+  expect(Number(futureBudgetRow?.budget_ngn)).toBe(52000);
+  const { error: markWeekStartedError } = await db.from("season_weeks")
+    .update({ opened_at: new Date().toISOString() }).eq("season_id", season.id).eq("week_number", 1);
+  if (markWeekStartedError) throw markWeekStartedError;
+  const lockedBudget = await adminRpc.rpc("stage06_set_weekly_budget", {
+    p_season_id: season.id, p_week: 1, p_budget: 60000,
+  });
+  expect(lockedBudget.error?.message).toContain("locked because the week has started");
+  const { data: unchangedBudget } = await db.from("weekly_food_budgets")
+    .select("budget_ngn").eq("season_id", season.id).eq("week_number", 1).single();
+  expect(Number(unchangedBudget?.budget_ngn)).toBe(50000);
 
   // Exercise the real 15-second cook fallback and the fewer-than-four admin safeguard.
   await createWindowAndExpire(db, season.id, 2, housemate2Id);
