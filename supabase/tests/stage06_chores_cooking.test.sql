@@ -31,7 +31,7 @@ select ok((select prosecdef from pg_proc where oid='public.stage06_wager_claim_r
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='weekly_house_roles' and policyname='weekly_roles_wager_insert' and with_check like '%decided%' and with_check like '%admin_tiebreak%'),'wager insert policy matches Stage 5 result values');
 select ok(not has_function_privilege('anon','public.stage06_hoh_choose_cook(uuid,smallint,uuid)','EXECUTE'),'anonymous users cannot execute cook selection RPC');
 select ok(not has_function_privilege('anon','public.stage06_submit_meal_rating(uuid,smallint,smallint,smallint,smallint)','EXECUTE'),'anonymous users cannot execute meal rating RPC');
-select ok(position('HOH cook-selection window' in pg_get_functiondef('public.stage06_assign_role(uuid,smallint,text,uuid,text)'::regprocedure)) > 0,'admin cook override cannot race a pending HOH selection');
+select ok(position('HOH selection window' in pg_get_functiondef('public.stage06_assign_role(uuid,smallint,text,uuid,text)'::regprocedure)) > 0,'admin cook override cannot race a pending HOH selection');
 select ok(position('Assign the cook before randomizing' in pg_get_functiondef('public.stage06_randomize_remaining_roles(uuid,smallint)'::regprocedure)) > 0,'remaining roles cannot be randomized before cook is assigned');
 select ok(position('status = ''pending''' in pg_get_functiondef('public.stage06_randomize_remaining_roles(uuid,smallint)'::regprocedure)) > 0,'remaining role randomization waits for cook selection window');
 select * from finish();
