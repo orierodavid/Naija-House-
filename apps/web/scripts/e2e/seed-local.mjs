@@ -28,6 +28,7 @@ for (const account of accounts) {
 }
 
 const adminId = users["admin@gist-house.test"].id;
+const housemateIds = [1, 2, 3, 4].map((n) => users[`housemate-${n}@gist-house.test`].id);
 const { data: season, error: seasonError } = await db.from("seasons").insert({
   name: "Local E2E Test Season",
   phase: "setup",
@@ -87,18 +88,60 @@ if (gamePoolError) throw gamePoolError;
 const { error: liveError } = await db.from("seasons").update({ phase: "live" }).eq("id", season.id);
 if (liveError) throw liveError;
 
-const roles = ["cleaner", "cook", "shopper", "waste_manager"];
-const { error: roleError } = await db.from("weekly_house_roles").insert(
-  housemateRows.map((h, i) => ({
-    season_id: season.id,
-    week_number: 1,
-    role: roles[i],
-    housemate_user_id: h.user_id,
-    assigned_by: adminId,
-    assignment_method: "random",
-  })),
+// Ensure the first week's state exists, then let the real HOH trigger open the cook window.
+const { error: weekError } = await db.from("season_weeks").upsert(
+  { season_id: season.id, week_number: 1 },
+  { onConflict: "season_id,week_number" },
 );
+if (weekError) throw weekError;
+const { error: hohError } = await db.from("weekly_state").update({
+  hoh_user_id: users["housemate-1@gist-house.test"].id,
+}).eq("season_id", season.id).eq("week_number", 1);
+if (hohError) throw hohError;
+
+const { error: settingsError } = await db.from("stage06_settings").update({
+  meal_judging_minutes: 1,
+}).eq("season_id", season.id);
+if (settingsError) throw settingsError;
+
+const { error: roleError } = await db.from("weekly_house_roles").insert({
+  season_id: season.id,
+  week_number: 1,
+  role: "cleaner",
+  housemate_user_id: users["housemate-2@gist-house.test"].id,
+  assigned_by: adminId,
+  assignment_method: "random",
+});
 if (roleError) throw roleError;
+
+// The wager result uses the real Stage 5 outcome enum; the winner is housemate 4.
+const wagerStartedAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+const wagerClosedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+const { data: wagerSession, error: wagerSessionError } = await db.from("game_sessions").insert({
+  season_id: season.id,
+  week_number: 1,
+  session_type: "wager",
+  game_id: gameRows[0].id,
+  status: "completed",
+  opens_at: wagerStartedAt,
+  closes_at: wagerClosedAt,
+  started_at: wagerStartedAt,
+  completed_at: wagerClosedAt,
+  result: { winner_user_id: users["housemate-4@gist-house.test"].id },
+}).select("id").single();
+if (wagerSessionError) throw wagerSessionError;
+const { error: wagerResultError } = await db.from("wager_results").insert({
+  session_id: wagerSession.id,
+  entrants_snapshot: [
+    { user_id: users["housemate-4@gist-house.test"].id, choice: "entered" },
+    { user_id: users["housemate-2@gist-house.test"].id, choice: "entered" },
+  ],
+  winner_user_id: users["housemate-4@gist-house.test"].id,
+  loser_user_id: users["housemate-2@gist-house.test"].id,
+  outcome: "decided",
+  loser_extra_chore: true,
+});
+if (wagerResultError) throw wagerResultError;
 
 const { error: budgetError } = await db.from("weekly_food_budgets").insert({
   season_id: season.id,
@@ -108,16 +151,36 @@ const { error: budgetError } = await db.from("weekly_food_budgets").insert({
 if (budgetError) throw budgetError;
 
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
-const { error: choreError } = await db.from("chore_assignments").insert({
-  season_id: season.id,
-  week_number: 1,
-  housemate_user_id: users["housemate-1@gist-house.test"].id,
-  role: "cleaner",
-  chore_date: today,
-  chore_key: "wipe_kitchen_counters",
-  status: "assigned",
-});
+const { error: choreError } = await db.from("chore_assignments").insert([
+  {
+    season_id: season.id,
+    week_number: 1,
+    housemate_user_id: users["housemate-1@gist-house.test"].id,
+    role: "cook",
+    chore_date: today,
+    chore_key: "e2e_complete_me",
+    status: "assigned",
+  },
+  {
+    season_id: season.id,
+    week_number: 1,
+    housemate_user_id: users["housemate-1@gist-house.test"].id,
+    role: "cook",
+    chore_date: today,
+    chore_key: "e2e_skip_me",
+    status: "assigned",
+  },
+]);
 if (choreError) throw choreError;
+
+const { error: credError } = await db.from("house_cred_ledger").insert({
+  season_id: season.id,
+  housemate_user_id: users["housemate-1@gist-house.test"].id,
+  source_type: "task_result",
+  source_id: crypto.randomUUID(),
+  points: 5,
+});
+if (credError) throw credError;
 
 const { data: pantryItem, error: pantryError } = await db.from("pantry_items").upsert({
   slug: "e2e-rice",
@@ -135,4 +198,4 @@ const { error: priceError } = await db.from("pantry_prices").insert({
 });
 if (priceError) throw priceError;
 
-process.stdout.write("Created isolated local E2E users and Stage 6 fixture data.\n");
+process.stdout.write("Created isolated local Stage 6 E2E accounts, HOH window, wager result, roles, chores, House Cred, budget and pantry.\n");
