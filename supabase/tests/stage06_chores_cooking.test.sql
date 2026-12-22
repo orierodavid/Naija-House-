@@ -144,6 +144,8 @@ from pg_proc p join pg_namespace n on n.oid=p.pronamespace
 where n.nspname in ('public','private') and p.proname like 'stage06_%';
 select diag('STAGE06_FUNCTION_COMPONENTS '||object_name||' raw='||raw_source_hash||' normalized='||normalized_source_hash||' meta='||meta_hash) from stage06_function_component_hashes order by object_name;
 
+select diag('STAGE06_INDEX '||tablename||':'||indexname||'='||indexdef) from pg_indexes where schemaname='public' and tablename in ('cooking_sessions','cooking_session_items') order by tablename,indexname;
+
 select is((select table_count from stage06_actual_signature),11::bigint,'clean replay matches dev Stage 6 table inventory');
 select is((select tables_hash from stage06_actual_signature),'570834032604fb41a2f70ac6b76ee5db','clean replay table columns, defaults, constraints, indexes and RLS match dev');
 select is((select policies_hash from stage06_actual_signature),'f776584d86b3c5478da2fd8beadf967f','clean replay RLS policies match dev');
