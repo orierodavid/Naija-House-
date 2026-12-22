@@ -76,6 +76,14 @@ const housemateRows = housemateEmails.map((email, i) => ({
 const { error: housemateError } = await db.from("housemates").insert(housemateRows);
 if (housemateError) throw housemateError;
 
+const { data: gameRows, error: gameCatalogError } = await db.from("game_catalog").select("id").eq("enabled", true).limit(10);
+if (gameCatalogError) throw gameCatalogError;
+if (!gameRows || gameRows.length < 10) throw new Error("The local Stage 5 game catalogue needs at least 10 enabled games for a four-week test season.");
+const { error: gamePoolError } = await db.from("season_game_pool").insert(
+  gameRows.map((game) => ({ season_id: season.id, game_id: game.id })),
+);
+if (gamePoolError) throw gamePoolError;
+
 const { error: liveError } = await db.from("seasons").update({ phase: "live" }).eq("id", season.id);
 if (liveError) throw liveError;
 
