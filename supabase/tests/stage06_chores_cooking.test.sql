@@ -121,6 +121,29 @@ from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on
 where n.nspname in ('public','private') and p.proname like 'stage06_%';
 select diag('STAGE06_FUNCTION_HASH '||object_name||'='||signature) from stage06_function_hashes order by object_name;
 
+
+create temp table stage06_table_component_hashes on commit drop as
+with target_tables as (
+ select c.oid,c.relname,c.relrowsecurity,c.relforcerowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
+ where n.nspname='public' and c.relkind in ('r','p') and c.relname in ('cooking_sessions','cooking_session_items')
+)
+select t.relname,
+ md5(coalesce((select string_agg(a.attnum||':'||a.attname||':'||format_type(a.atttypid,a.atttypmod)||':'||a.attnotnull||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),';' order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped),'')) columns_hash,
+ md5(coalesce((select string_agg(conname||':'||pg_get_constraintdef(x.oid),';' order by conname) from pg_constraint x where x.conrelid=t.oid),'')) constraints_hash,
+ md5(coalesce((select string_agg(indexname||':'||indexdef,';' order by indexname) from pg_indexes i where i.schemaname='public' and i.tablename=t.relname),'')) indexes_hash
+from target_tables t;
+select diag('STAGE06_TABLE_COMPONENTS '||relname||' columns='||columns_hash||' constraints='||constraints_hash||' indexes='||indexes_hash) from stage06_table_component_hashes order by relname;
+
+create temp table stage06_function_component_hashes on commit drop as
+select n.nspname||'.'||p.oid::regprocedure::text object_name,
+ md5(p.prosrc) raw_source_hash,
+ md5(regexp_replace(p.prosrc,'[[:space:]]+',' ','g')) normalized_source_hash,
+ md5(p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
+   has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE')) meta_hash
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+where n.nspname in ('public','private') and p.proname like 'stage06_%';
+select diag('STAGE06_FUNCTION_COMPONENTS '||object_name||' raw='||raw_source_hash||' normalized='||normalized_source_hash||' meta='||meta_hash) from stage06_function_component_hashes order by object_name;
+
 select is((select table_count from stage06_actual_signature),11::bigint,'clean replay matches dev Stage 6 table inventory');
 select is((select tables_hash from stage06_actual_signature),'570834032604fb41a2f70ac6b76ee5db','clean replay table columns, defaults, constraints, indexes and RLS match dev');
 select is((select policies_hash from stage06_actual_signature),'f776584d86b3c5478da2fd8beadf967f','clean replay RLS policies match dev');
