@@ -307,7 +307,7 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
 
   // The admin may set a future week's budget before it opens, but cannot change week 1 after start.
   const { error: week4Error } = await db.from("season_weeks").upsert(
-    { season_id: season.id, week_number: 4 },
+    { season_id: season.id, week_number: 4, opened_at: null },
     { onConflict: "season_id,week_number" },
   );
   if (week4Error) throw week4Error;
