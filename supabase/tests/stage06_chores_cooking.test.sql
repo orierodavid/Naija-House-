@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(43);
 select has_table('public','stage06_settings','settings table exists');
 select has_table('public','pantry_items','pantry catalog exists');
 select has_table('public','pantry_prices','pantry prices exist');
@@ -101,9 +101,11 @@ select is((select table_count from stage06_actual_signature),11::bigint,'clean r
 select is((select tables_hash from stage06_actual_signature),'429e5a39c081b831ea16deb1f94fde07','clean replay table columns, defaults, constraints, indexes and RLS match dev');
 select is((select policies_hash from stage06_actual_signature),'f776584d86b3c5478da2fd8beadf967f','clean replay RLS policies match dev');
 select is((select triggers_hash from stage06_actual_signature),'d2d7addfc7628310a1673ec5fea84067','clean replay Stage 6 triggers match dev');
-select is((select functions_hash from stage06_actual_signature),'f7304892602e8a0f3cd20cc8f4c33ef2','clean replay Stage 6 function signatures, security mode, search_path and grants match dev');
+select is((select functions_hash from stage06_actual_signature),'48bf1e4462c0a8397448ac1494b71fd5','clean replay Stage 6 function signatures, security mode, search_path and grants match dev');
 select is((select cron_hash from stage06_actual_signature),'500b99e8930482cb772a82c9d916c42a','clean replay Stage 6 cron schedules and commands match dev');
 select is((select grants_hash||':'||(select schemas_hash from stage06_actual_signature) from stage06_actual_signature),'f9ed04d5f6cec6e34eaca7f9ede9b1d0:45bb676eec6cf9562a3669e2cb945651','clean replay table and schema grants match dev');
 
+select ok((select prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=""%' from pg_proc where oid='public.stage06_assign_role(uuid,smallint,text,uuid,text)'::regprocedure),'admin role override uses scoped SECURITY DEFINER with empty search_path');
+select ok((select prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=""%' from pg_proc where oid='public.stage06_submit_meal_rating(uuid,smallint,smallint,smallint,smallint)'::regprocedure),'viewer rating lock uses scoped SECURITY DEFINER with empty search_path');
 select * from finish();
 rollback;
