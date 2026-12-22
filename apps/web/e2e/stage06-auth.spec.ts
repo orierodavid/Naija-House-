@@ -96,7 +96,7 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   if (!initialSeason) throw new Error("The local E2E season was not found.");
   const blockedCookOverride = await adminRpc.rpc("stage06_assign_role", {
     p_season_id: initialSeason.id, p_week: 1, p_role: "cook",
-    p_housemate_user_id: (await db.auth.admin.listUsers({ page: 1, perPage: 100 })).data.users.find((u) => u.email === "housemate-2@gist-house.test")!.id,
+    p_housemate_user_id: (await db.auth.admin.listUsers({ page: 1, perPage: 100 })).data.users.find((u) => u.email === "housemate-3@gist-house.test")!.id,
     p_reason: "Must not race the HOH window",
   });
   expect(blockedCookOverride.error?.message).toContain("HOH selection window");
