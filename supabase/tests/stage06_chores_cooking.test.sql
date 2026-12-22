@@ -27,7 +27,7 @@ select ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronames
 select ok(exists(select 1 from cron.job where jobname='stage06-cook-selection-timeout' and schedule='15 seconds' and active),'cook fallback cron is active every 15 seconds');
 select ok(position('v_active_count < 4' in pg_get_functiondef('private.stage06_assign_random_cook(uuid,smallint)'::regprocedure)) > 0,'random fallback defers to admin when fewer than four housemates remain');
 select ok(position('outcome in (''decided'',''admin_tiebreak'')' in pg_get_functiondef('public.stage06_wager_claim_role(uuid,smallint,text)'::regprocedure)) > 0,'wager role claim uses Stage 5 completed outcome values');
-select ok((select prosecdef from pg_proc where oid='public.stage06_wager_claim_role(uuid,smallint,text)'::regprocedure),'wager claim helper safely bypasses private Stage 5 wager-result RLS');
+select ok((select prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=""%' from pg_proc where oid='public.stage06_wager_claim_role(uuid,smallint,text)'::regprocedure),'wager claim helper uses scoped SECURITY DEFINER with empty search_path');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='weekly_house_roles' and policyname='weekly_roles_wager_insert' and with_check like '%decided%' and with_check like '%admin_tiebreak%'),'wager insert policy matches Stage 5 result values');
 select ok(not has_function_privilege('anon','public.stage06_hoh_choose_cook(uuid,smallint,uuid)','EXECUTE'),'anonymous users cannot execute cook selection RPC');
 select ok(not has_function_privilege('anon','public.stage06_submit_meal_rating(uuid,smallint,smallint,smallint,smallint)','EXECUTE'),'anonymous users cannot execute meal rating RPC');
