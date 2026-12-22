@@ -13,6 +13,7 @@ const accounts = [
   { email: "housemate-3@gist-house.test", role: "housemate" },
   { email: "housemate-4@gist-house.test", role: "housemate" },
   { email: "viewer@gist-house.test", role: "viewer" },
+  { email: "viewer-2@gist-house.test", role: "viewer" },
 ];
 
 const users = {};
