@@ -158,15 +158,6 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   expect(roles.find((r) => r.role === "shopper")?.housemate_user_id).toBe(housemate4Id);
   expect(new Set(roles.map((r) => r.housemate_user_id)).size).toBe(4);
 
-  // A later pantry price update must not rewrite the meal's saved snapshot.
-  const riceCard = adminPage.locator("article").filter({ hasText: "Test rice" });
-  await riceCard.getByPlaceholder("New price (₦)").fill("2500");
-  await riceCard.getByRole("button", { name: "Save price" }).click();
-  await expect(adminPage.getByRole("status").filter({ hasText: "New price saved." })).toBeVisible();
-  const { data: riceSnapshot } = await db.from("cooking_session_items")
-    .select("unit_price_snapshot_ngn").eq("session_id", meal.id).single();
-  expect(Number(riceSnapshot?.unit_price_snapshot_ngn)).toBe(2000);
-
   // Admin pantry catalogue CRUD and immutable price history.
   await adminPage.getByLabel("New item").fill("Beans E2E");
   await adminPage.getByLabel("Unit").fill("kg");
@@ -214,6 +205,16 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   expect(meal.price_snapshot).toEqual(expect.arrayContaining([
     expect.objectContaining({ name: "Test rice", unit_price_ngn: 2000 }),
   ]));
+
+  // A later pantry price update must not rewrite the meal's saved snapshot.
+  await adminPage.reload();
+  const riceCard = adminPage.locator("article").filter({ hasText: "Test rice" });
+  await riceCard.getByPlaceholder("New price (₦)").fill("2500");
+  await riceCard.getByRole("button", { name: "Save price" }).click();
+  await expect(adminPage.getByRole("status").filter({ hasText: "New price saved." })).toBeVisible();
+  const { data: riceSnapshot } = await db.from("cooking_session_items")
+    .select("unit_price_snapshot_ngn").eq("session_id", meal.id).single();
+  expect(Number(riceSnapshot?.unit_price_snapshot_ngn)).toBe(2000);
 
   // Generate today's chores twice: the unique key makes the operation idempotent.
   await adminPage.reload();
