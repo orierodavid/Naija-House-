@@ -96,6 +96,31 @@ select
  (select count(*) from cron.job where jobname like 'stage06-%') as cron_count
 from target_tables limit 1;
 
+
+create temp table stage06_table_hashes on commit drop as
+with target_tables as (
+ select c.oid,c.relname,c.relrowsecurity,c.relforcerowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
+ where n.nspname='public' and c.relkind in ('r','p')
+ and c.relname in ('stage06_settings','pantry_items','pantry_prices','weekly_food_budgets','weekly_house_roles','chore_assignments','cooking_sessions','cooking_session_items','meal_viewer_ratings','stage06_cook_selection_windows','house_cred_ledger')
+)
+select t.relname,md5(
+ t.relname||'|'||t.relrowsecurity||'|'||t.relforcerowsecurity||'|'||
+ coalesce((select string_agg(a.attnum||':'||a.attname||':'||format_type(a.atttypid,a.atttypmod)||':'||a.attnotnull||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),';' order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped),'')||'|'||
+ coalesce((select string_agg(conname||':'||pg_get_constraintdef(x.oid),';' order by conname) from pg_constraint x where x.conrelid=t.oid),'')||'|'||
+ coalesce((select string_agg(indexname||':'||indexdef,';' order by indexname) from pg_indexes i where i.schemaname='public' and i.tablename=t.relname),'')
+) signature
+from target_tables t;
+select diag('STAGE06_TABLE_HASH '||relname||'='||signature) from stage06_table_hashes order by relname;
+
+create temp table stage06_function_hashes on commit drop as
+select n.nspname||'.'||p.oid::regprocedure::text object_name,md5(
+ n.nspname||':'||p.oid::regprocedure::text||':'||l.lanname||':'||p.prosecdef||':'||coalesce(array_to_string(p.proconfig,','),'')||':'||
+ has_function_privilege('anon',p.oid,'EXECUTE')||':'||has_function_privilege('authenticated',p.oid,'EXECUTE')||':'||has_function_privilege('service_role',p.oid,'EXECUTE')||':'||pg_get_functiondef(p.oid)
+) signature
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
+where n.nspname in ('public','private') and p.proname like 'stage06_%';
+select diag('STAGE06_FUNCTION_HASH '||object_name||'='||signature) from stage06_function_hashes order by object_name;
+
 select is((select table_count from stage06_actual_signature),11::bigint,'clean replay matches dev Stage 6 table inventory');
 select is((select tables_hash from stage06_actual_signature),'570834032604fb41a2f70ac6b76ee5db','clean replay table columns, defaults, constraints, indexes and RLS match dev');
 select is((select policies_hash from stage06_actual_signature),'f776584d86b3c5478da2fd8beadf967f','clean replay RLS policies match dev');
