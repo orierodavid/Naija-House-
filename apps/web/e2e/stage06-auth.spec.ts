@@ -140,7 +140,9 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   await expect(beansCard).toBeVisible();
   await beansCard.getByPlaceholder("New price (₦)").fill("3200");
   await beansCard.getByRole("button", { name: "Save price" }).click();
+  await expect(adminPage.getByRole("status").filter({ hasText: "New price saved." })).toBeVisible();
   await beansCard.getByRole("button", { name: "Deactivate" }).click();
+  await expect(adminPage.getByRole("status").filter({ hasText: "Pantry item deactivated." })).toBeVisible();
   const { data: beans } = await db.from("pantry_items").select("id,active").eq("slug", "beans-e2e").single();
   expect(beans?.active).toBe(false);
   const { data: beanPrices } = await db.from("pantry_prices").select("price_ngn").eq("pantry_item_id", beans!.id).order("effective_from", { ascending: true });
@@ -211,6 +213,15 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   // Admin opens the configured one-minute viewer judging window.
   await adminPage.reload();
   await adminPage.getByRole("button", { name: "Open viewer judging" }).click();
+  const openedMeal = await waitFor(async () => {
+    const { data, error } = await db.from("cooking_sessions").select("status").eq("id", meal.id).single();
+    if (error) throw error;
+    if (data.status === "judging") return data;
+    const alerts = await adminPage.getByRole("alert").allTextContents();
+    if (alerts.length) throw new Error("Admin judging open failed: " + alerts.join(" | "));
+    return null;
+  }, "admin opening the meal judging window", 15_000);
+  expect(openedMeal.status).toBe("judging");
   await expect(adminPage.getByText(/Judging closes at/)).toBeVisible();
 
   await signIn(viewerPage, viewer);
