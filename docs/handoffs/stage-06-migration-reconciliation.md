@@ -103,3 +103,13 @@ These changes were made as new migrations 314–317; no earlier migration was ed
 ### Current status
 
 The dev project has the four follow-up migrations applied and the 43-assertion Stage 6 SQL test passes there. The clean replay and expanded browser E2E are running on the current branch. Do not mark parity or E2E complete until those GitHub runs finish successfully. The remote migration ledger remains untouched beyond recording the four new normal migrations.
+## Latest index reconciliation — 2026-12-22
+
+The dev/clean signature isolated the remaining table difference to two secondary indexes that existed in dev but were absent from the checked-in clean replay:
+
+- `cooking_sessions_week_idx` on `(season_id, week_number, status)`
+- `cooking_session_items_session_idx` on `(session_id)`
+
+Added source migration `20261222031800_stage06_cooking_lookup_indexes.sql` with `CREATE INDEX IF NOT EXISTS` for both indexes. It was applied normally to dev (no-op because both indexes already existed), recorded as remote version `20261222111218` / name `stage06_cooking_lookup_indexes`. The dev ledger now contains **19 Stage 6 entries**, matching the 19 checked-in Stage 6 migration files by count.
+
+The dev-side Stage 6 pgTAP/parity suite now passes **43/43 assertions** after migrations 314–318. The clean replay must still pass the same 43 assertions after replaying migration 318 before parity is considered complete. The earlier strict index text mismatch was not silently ignored; the missing clean-replay index definitions were captured in a new migration.
