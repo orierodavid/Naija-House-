@@ -148,6 +148,22 @@ const { error: wagerResultError } = await db.from("wager_results").insert({
 });
 if (wagerResultError) throw wagerResultError;
 
+// Seed one live Speed Tap HOH session so the authenticated browser suite exercises
+// the actual server-timed game start, action and scoring endpoints.
+const { data: speedTapGame, error: speedTapLookupError } = await db.from("game_catalog")
+  .select("id").eq("slug", "speed-tap").single();
+if (speedTapLookupError) throw speedTapLookupError;
+const { error: hohSessionError } = await db.from("game_sessions").insert({
+  season_id: season.id,
+  week_number: 1,
+  session_type: "hoh",
+  game_id: speedTapGame.id,
+  status: "open",
+  opens_at: new Date(Date.now() - 60_000).toISOString(),
+  closes_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+});
+if (hohSessionError) throw hohSessionError;
+
 const { error: budgetError } = await db.from("weekly_food_budgets").upsert({
   season_id: season.id,
   week_number: 1,
