@@ -154,6 +154,13 @@ begin
   if v_notices <> v_members or v_acknowledged <> v_members then
     raise exception 'Every participant must be notified and acknowledge before sharing';
   end if;
+  if exists (
+    select 1 from public.chat_messages m
+    where m.thread_id=p_thread_id and m.message_kind='user'
+      and m.created_at > (select min(d.shared_at) from public.chat_private_disclosure_notices d where d.thread_id=p_thread_id)
+  ) then
+    raise exception 'New messages require a fresh disclosure notice to every participant';
+  end if;
   insert into public.chat_shared_transcripts(source_message_id,thread_id,season_id,sender_label,body,original_created_at,shared_by)
   select m.id,m.thread_id,v_season,'Housemate',m.body,m.created_at,auth.uid()
   from public.chat_messages m
