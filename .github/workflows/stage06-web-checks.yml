@@ -1,11 +1,5 @@
 name: Stage 6 web checks
 on:
-  push:
-    branches: [stage-06-chores-cooking]
-    paths:
-      - "apps/web/**"
-      - "packages/shared/**"
-      - ".github/workflows/stage06-web-checks.yml"
   pull_request:
     paths:
       - "apps/web/**"
