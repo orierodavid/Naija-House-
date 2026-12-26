@@ -5,15 +5,15 @@
 - Base: `stage-04-house-engine`
 - Development Supabase project: `gist-house-dev` (`vuegfyycglkjmxmgvjuf`)
 - 28 Stage 5 database migrations are now in the branch; the immunity-save follow-up migration is awaiting clean-replay validation before deployment to dev.
-- Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
+- Existing 11 Stage 5 Edge Functions are deployed and ACTIVE with JWT verification enabled; the new `save-immunity-housemate` function is in the branch and awaits deployment after migration validation.
 - Minute scheduler installed and active.
-- 63 Stage 5 pgTAP assertions passed: 36 core game/task/wager assertions, 15 retry-safety and RPC-permission assertions, and 12 runtime retry assertions. These include checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
+- 63 existing Stage 5 pgTAP assertions passed: 36 core game/task/wager assertions, 15 retry-safety and RPC-permission assertions, and 12 runtime retry assertions. Five new immunity-save assertions await clean-replay validation. These include checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
 - TypeScript tests are authored but not executed: the repository has no root `package.json`, TypeScript config, or test runner.
 - The repository structure document was supplied. The mobile-first reusable player and 15 per-game modules now live under `apps/web/src/games/`.
 - `start-game` is deployed as version 3 and returns the server start timestamp and attempt status for safe resume/retry.
 - `record-game-action` is deployed as version 2 and requires a stable client action UUID; the new privileged RPC is executable only by `service_role`.
 - `finalize-game` is deployed as version 2 and returns an already-finalized result on retry.
-- Draft PR #4 remains open, targeting `stage-04-house-engine`. There is still no Next.js `src/app` route scaffold or `apps/web/package.json`, so the player is reusable UI but not yet mounted on a housemate route.
+- PR #4 now targets `develop`. The Next.js housemate game route and authenticated Speed Tap gameplay test are implemented in the downstream Stage 6 branch, which owns the web app scaffold.
 
 ## Approved rules implemented
 - One shared season-wide game pool for Monday HOH and Tuesday wager. Minimum enabled game entries: `2 * season_weeks + 2`. A game is marked used on first attempt start. A pre-score technical failure returns it to the pool; a different enabled backup game is selected, and the backup becomes used when it starts. Explicit oldest-used reuse also excludes disabled catalogue entries. Explicit oldest-used reuse also excludes disabled catalogue entries. Pool exhaustion creates an admin alert; explicit admin RPC only permits reuse of the oldest-used game. A season cannot go live without an initialized pool of the required size, and admins cannot disable catalogue entries below an active season's required capacity.
@@ -121,6 +121,7 @@ Triggers/helpers:
 - `generate-weekly-tasks`
 - `submit-task-result`
 - `review-task`
+- `save-immunity-housemate` (new; authenticates housemate and invokes `stage05_save_housemate`)
 - `save-immunity-housemate` (authenticated Edge Function wrapping the immunity-save RPC)
 
 All service-role keys remain server-side. Existing Supabase environment variables:
