@@ -151,7 +151,7 @@ if (wagerResultError) throw wagerResultError;
 // Seed one live Speed Tap HOH session so the authenticated browser suite exercises
 // the actual server-timed game start, action and scoring endpoints.
 const { data: speedTapGame, error: speedTapLookupError } = await db.from("game_catalog")
-  .select("id").eq("slug", "speed-tap").single();
+  .select("id").like("slug", "speed-tap-%").limit(1).single();
 if (speedTapLookupError) throw speedTapLookupError;
 const { error: hohSessionError } = await db.from("game_sessions").insert({
   season_id: season.id,
