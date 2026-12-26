@@ -16,6 +16,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [threadId, setThreadId] = useState<string | null>(null);
+  const [seasonId, setSeasonId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(true);
@@ -81,6 +82,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
       setLoading(false);
       return;
     }
+    setSeasonId(season.id);
     setThreadId(thread.id);
     const { data: summary } = await supabase.from("chat_weekly_summaries").select("week_number,summary").eq("thread_id", thread.id).order("week_number", { ascending: false }).limit(1).maybeSingle();
     setWeeklySummary(summary || null);
@@ -123,8 +125,19 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "thread_id=eq." + threadId }, (payload: { new: Message }) => {
         const incoming = payload.new as Message;
         setMessages((current) => current.some((item) => item.id === incoming.id) ? current : [...current, incoming].slice(-60));
-      })
-      .subscribe((status) => {
+      });
+    if (audience === "viewer" && seasonId) {
+      channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_shared_transcripts", filter: "season_id=eq." + seasonId }, (payload: { new: { id: string; sender_label: string; body: string; original_created_at: string } }) => {
+        const row = payload.new;
+        const incoming: Message = {
+          id: "shared-" + row.id, sender_user_id: null, message_kind: "system",
+          body: "Shared private chat (" + row.sender_label + "): " + row.body,
+          created_at: row.original_created_at,
+        };
+        setMessages((current) => current.some((item) => item.id === incoming.id) ? current : [...current, incoming].sort((a,b) => a.created_at.localeCompare(b.created_at)).slice(-60));
+      });
+    }
+    channel.subscribe((status) => {
         // Re-fetch persisted history after every successful subscription/reconnect
         // so messages sent while the client was offline are not lost.
         if (status === "SUBSCRIBED") {
@@ -144,7 +157,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
         }
       });
     return () => { void supabase.removeChannel(channel); };
-  }, [supabase, threadId]);
+  }, [audience, seasonId, supabase, threadId]);
 
   async function acknowledgeDisclosure() {
     if (!privateThreadId) return;
