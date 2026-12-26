@@ -1,12 +1,6 @@
 name: Stage 6 authenticated browser E2E
 
 on:
-  push:
-    branches: [stage-06-chores-cooking]
-    paths:
-      - "apps/web/**"
-      - "supabase/**"
-      - ".github/workflows/stage06-e2e.yml"
   pull_request:
     paths:
       - "apps/web/**"
