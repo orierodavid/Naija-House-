@@ -254,8 +254,15 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
     const { data, error } = await db.from("cooking_sessions").select("status").eq("id", meal.id).single();
     if (error) throw error;
     if (data.status === "judging") return data;
-    const alerts = await adminPage.getByRole("alert").allTextContents();
-    if (alerts.length) throw new Error("Admin judging open failed: " + alerts.join(" | "));
+    const alerts = await adminPage.getByRole("alert").evaluateAll((nodes) => nodes.map((node) => ({
+      text: node.textContent,
+      html: node.outerHTML,
+      visible: !!(node as HTMLElement).offsetParent,
+    })));
+    if (alerts.length) {
+      const body = (await adminPage.locator("body").innerText()).slice(-1800);
+      throw new Error("Admin judging open failed: " + JSON.stringify({ alerts, body }));
+    }
     return null;
   }, "admin opening the meal judging window", 15_000);
   expect(openedMeal.status).toBe("judging");
