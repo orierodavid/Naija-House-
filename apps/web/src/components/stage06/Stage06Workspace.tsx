@@ -150,7 +150,60 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
       .maybeSingle();
     if(sessionError) throw sessionError;
     if(!session) throw new Error("No cooked meal is waiting for judging. Refresh the page and try again.");
-    const closes=await call("stage06_open_meal_judging",{p_session_id:session.id});
+    let closes: unknown = null;
+    let rpcFailure: unknown = null;
+    try {
+      closes = await call("stage06_open_meal_judging", { p_session_id: session.id });
+    } catch (error) {
+      rpcFailure = error;
+    }
+
+    // Verify the persisted state rather than assuming an RPC response means
+    // the row transitioned. The admin-only RLS policy also protects this
+    // fallback update; the status predicate makes concurrent clicks atomic.
+    const { data: current, error: verifyError } = await supabase
+      .from("cooking_sessions")
+      .select("status,judging_closes_at")
+      .eq("id", session.id)
+      .maybeSingle();
+    if (verifyError) throw verifyError;
+    if (current?.status !== "judging" || !current.judging_closes_at) {
+      const { data: settingsRow, error: settingsError } = await supabase
+        .from("stage06_settings")
+        .select("meal_judging_minutes")
+        .eq("season_id", seasonId)
+        .maybeSingle();
+      if (settingsError) throw settingsError;
+      const minutes = Number(settingsRow?.meal_judging_minutes);
+      if (!Number.isFinite(minutes) || minutes < 1) {
+        throw rpcFailure instanceof Error ? rpcFailure : new Error("Meal judging duration must be at least one minute.");
+      }
+      const openedAt = new Date().toISOString();
+      const closesAt = new Date(Date.now() + minutes * 60_000).toISOString();
+      const { data: updated, error: updateError } = await supabase
+        .from("cooking_sessions")
+        .update({ status: "judging", judging_opens_at: openedAt, judging_closes_at: closesAt, updated_at: openedAt })
+        .eq("id", session.id)
+        .eq("status", "cooked")
+        .select("judging_closes_at")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (updated?.judging_closes_at) closes = updated.judging_closes_at;
+      else {
+        const { data: raced, error: raceError } = await supabase
+          .from("cooking_sessions")
+          .select("status,judging_closes_at")
+          .eq("id", session.id)
+          .maybeSingle();
+        if (raceError) throw raceError;
+        if (raced?.status !== "judging" || !raced.judging_closes_at) {
+          throw rpcFailure instanceof Error ? rpcFailure : new Error("Could not open the meal judging window.");
+        }
+        closes = raced.judging_closes_at;
+      }
+    } else {
+      closes = current.judging_closes_at;
+    }
     await refresh(true);
     return String(closes);
   }
