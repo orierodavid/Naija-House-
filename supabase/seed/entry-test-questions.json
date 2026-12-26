@@ -1,0 +1,178 @@
+[
+  {
+    "id": 1,
+    "prompt": "Someone eats the food you saved in the fridge. What do you do?",
+    "answers": [
+      {
+        "id": "1a",
+        "text": "Call everybody out and demand the truth."
+      },
+      {
+        "id": "1b",
+        "text": "Laugh it off, then charm them into replacing it."
+      },
+      {
+        "id": "1c",
+        "text": "Check who had access and plan your next move."
+      },
+      {
+        "id": "1d",
+        "text": "Tell them straight that they crossed a line."
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "prompt": "It is nomination night. How do you handle it?",
+    "answers": [
+      {
+        "id": "2a",
+        "text": "Keep cool and make sure people hear your side."
+      },
+      {
+        "id": "2b",
+        "text": "Say what you think, even if the room goes quiet."
+      },
+      {
+        "id": "2c",
+        "text": "Make a move that changes the whole house mood."
+      },
+      {
+        "id": "2d",
+        "text": "Think three steps ahead before you speak."
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "prompt": "Two housemates are fighting in front of everyone. You...",
+    "answers": [
+      {
+        "id": "3a",
+        "text": "Step in and set clear boundaries."
+      },
+      {
+        "id": "3b",
+        "text": "Calm them down and get both sides talking."
+      },
+      {
+        "id": "3c",
+        "text": "Notice who is watching and what each person wants."
+      },
+      {
+        "id": "3d",
+        "text": "Drop one comment that makes everybody react."
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "prompt": "You win Head of House. What is your first move?",
+    "answers": [
+      {
+        "id": "4a",
+        "text": "Use the moment to bring people together."
+      },
+      {
+        "id": "4b",
+        "text": "Set the rules and make sure people respect them."
+      },
+      {
+        "id": "4c",
+        "text": "Make an unexpected choice. Let them gist about it."
+      },
+      {
+        "id": "4d",
+        "text": "Study the options before making a power move."
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "prompt": "An ally betrays you. What happens next?",
+    "answers": [
+      {
+        "id": "5a",
+        "text": "Cut them off and let them know you are not happy."
+      },
+      {
+        "id": "5b",
+        "text": "Find out why, then decide how to use the information."
+      },
+      {
+        "id": "5c",
+        "text": "Turn the story into a big house conversation."
+      },
+      {
+        "id": "5d",
+        "text": "Keep your dignity and win people over your way."
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "prompt": "The Diary Room asks for your honest take. You...",
+    "answers": [
+      {
+        "id": "6a",
+        "text": "Give a clear answer. No sugar-coating."
+      },
+      {
+        "id": "6b",
+        "text": "Tell the story with humour and plenty of gist."
+      },
+      {
+        "id": "6c",
+        "text": "Choose your words carefully and reveal only what matters."
+      },
+      {
+        "id": "6d",
+        "text": "Speak from the heart and make your point land."
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "prompt": "A wager offers luxury now or immunity later. You choose...",
+    "answers": [
+      {
+        "id": "7a",
+        "text": "Luxury. Enjoyment is part of the game."
+      },
+      {
+        "id": "7b",
+        "text": "Immunity. Protect your position first."
+      },
+      {
+        "id": "7c",
+        "text": "Luxury, and I will convince the house it was best for all."
+      },
+      {
+        "id": "7d",
+        "text": "Immunity. I want a fair chance and a clear fight."
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "prompt": "How would fans describe you after watching the show?",
+    "answers": [
+      {
+        "id": "8a",
+        "text": "The one who brings energy and unexpected moments."
+      },
+      {
+        "id": "8b",
+        "text": "The one people love to watch and root for."
+      },
+      {
+        "id": "8c",
+        "text": "The one always thinking ahead."
+      },
+      {
+        "id": "8d",
+        "text": "The one who stands firm and does not pretend."
+      }
+    ]
+  }
+]
