@@ -72,9 +72,21 @@ The publisher must be idempotent: one source event can create at most one system
 - Attachment support and any retention rule for private chats.
 - Exact camera/live-stream provider and sponsor/ad inventory integrations. The visual controls can be designed, but must not claim to control real feeds or ads until those services are connected.
 
+## Implementation progress (2026-12-26)
+- Added `20261226000000_stage07_chat_messaging.sql` on the Stage 7 branch only.
+- Added per-season main-house and viewer threads, plus private-thread membership with a hard maximum of three active housemates.
+- Added RLS for thread visibility, private membership, message reads and user-authored message inserts. Private messages are visible only to thread members; admin is not granted implicit private-thread access.
+- Added persisted messages and enabled Supabase Realtime for `chat_messages`.
+- Added an idempotent `house_events` insert trigger that publishes only `meal_judging_completed`, `chore_skipped` and `chore_excused` events with a field allowlist into both shared threads.
+- Connected the viewer live page to the authenticated persisted/realtime viewer chat. Guests see a sign-in prompt; no sample chat messages or fake viewer counts are shown.
+- No Stage 1–6 files or migrations were edited.
+- Not implemented yet: housemate chat UI, private-chat UI, weekly thread summaries, admin disclosure/participant acknowledgement, moderation/edit/delete, attachments, live video/camera controls, sponsor inventory integration.
+- The Stage 6 authenticated E2E remains a blocker: its full workflow still fails at admin opening meal judging. Clean migration replay and web checks have passed on earlier Stage 6 commits; current branch checks are being rerun after the Stage 7 migration.
+
 ## Verification
-- RLS tests for admin, housemate and viewer roles, including private-thread membership and disclosure boundaries.
-- Realtime delivery and reconnect tests.
-- Idempotent event publishing tests for the three Stage 6 event types.
-- Clean database replay and authenticated browser E2E.
+- Current clean database replay and web build/typecheck must pass against the new migration.
+- Add RLS tests for admin, housemate and viewer roles, including private-thread membership and disclosure boundaries.
+- Add realtime delivery and reconnect tests.
+- Add idempotent event publishing tests for the three Stage 6 event types.
+- Complete authenticated browser E2E.
 - Confirm event rendering never affects HOH, immunity, nominations, votes or eviction logic.
