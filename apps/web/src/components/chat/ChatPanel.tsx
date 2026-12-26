@@ -91,11 +91,11 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
     const history = ((rows || []) as Message[]).reverse();
     if (audience === "viewer") {
       const { data: shared } = await supabase.from("chat_shared_transcripts")
-        .select("id,sender_user_id,body,original_created_at").eq("season_id", season.id)
+        .select("id,sender_label,body,original_created_at").eq("season_id", season.id)
         .order("original_created_at", { ascending: true }).limit(60);
-      const sharedMessages = (shared || []).map((item: { id: string; sender_user_id: string; body: string; original_created_at: string }) => ({
-        id: "shared-" + item.id, sender_user_id: item.sender_user_id,
-        message_kind: "system" as const, body: "Shared private chat: " + item.body,
+      const sharedMessages = (shared || []).map((item: { id: string; sender_label: string; body: string; original_created_at: string }) => ({
+        id: "shared-" + item.id, sender_user_id: null,
+        message_kind: "system" as const, body: "Shared private chat (" + item.sender_label + "): " + item.body,
         created_at: item.original_created_at,
       }));
       setMessages([...history, ...sharedMessages].sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-60));
