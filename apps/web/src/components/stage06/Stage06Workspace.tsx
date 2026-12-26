@@ -71,9 +71,11 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
         supabase.from("weekly_food_budgets").select("budget_ngn").eq("season_id",season.id).eq("week_number",season.current_week).maybeSingle(),
         supabase.from("stage06_settings").select("*").eq("season_id",season.id).maybeSingle(),
         supabase.from("cooking_sessions").select("id,dish_name,portions,spent_ngn,budget_snapshot_ngn,status,judging_opens_at,judging_closes_at,final_scores,verdict,cook_user_id").eq("season_id",season.id).eq("week_number",season.current_week).order("created_at",{ascending:false}),
-        audience==="viewer" ? Promise.resolve({data:[],error:null} as any) : supabase.from("chore_assignments").select("id,housemate_user_id,chore_key,chore_date,status,excuse_reason,role").eq("season_id",season.id).eq("week_number",season.current_week).order("chore_date",{ascending:false})
+        audience==="viewer" ? Promise.resolve({data:[],error:null} as any) : supabase.from("chore_assignments").select("id,housemate_user_id,chore_key,chore_date,status,excuse_reason,role").eq("season_id",season.id).eq("week_number",season.current_week).order("chore_date",{ascending:false}),
+        supabase.from("weekly_state").select("hoh_user_id,immunity_winner_user_id,saved_housemate_user_id").eq("season_id",season.id).eq("week_number",season.current_week).maybeSingle()
       ]);
-      for(const e of [rosterError,roleError,pantryError,priceError,budgetError,settingError,mealError,choreError,weeklyStateError]) if(e) throw e;\n      setWeeklyState(weeklyRow||null);
+      for(const e of [rosterError,roleError,pantryError,priceError,budgetError,settingError,mealError,choreError,weeklyStateError]) if(e) throw e;
+      setWeeklyState(weeklyRow||null);
       const people=(roster||[]).map((h:any)=>({user_id:h.user_id,name:h.characters?.name||"Housemate"}));
       setHousemates(people);
       setAssignments((roleRows||[]).map((r:any)=>({...r,housemateUserId:r.housemate_user_id,displayName:people.find((h:any)=>h.user_id===r.housemate_user_id)?.name||"Housemate",method:r.assignment_method})));
