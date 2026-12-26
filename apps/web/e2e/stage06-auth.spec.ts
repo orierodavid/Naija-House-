@@ -444,7 +444,7 @@ test("Stage 7 housemate and viewer chat is authenticated, persistent and private
   await signIn(viewerPage, viewer);
   await viewerPage.goto("/live");
   await expect(viewerPage.getByText("Viewer chat")).toBeVisible();
-  await expect(viewerPage.getByText("Shared private chat: " + privateMessage)).toBeVisible();
+  await expect(viewerPage.getByText("Shared private chat (Housemate): " + privateMessage)).toBeVisible();
   const viewerMessage = "Stage 7 viewer chat E2E " + Date.now();
   await viewerPage.getByLabel("Chat message").fill(viewerMessage);
   await viewerPage.getByRole("button", { name: "Send message" }).click();
