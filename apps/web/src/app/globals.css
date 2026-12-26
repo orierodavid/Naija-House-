@@ -142,3 +142,7 @@ button,input,select,textarea{font:inherit}
 .chat-message time{display:block;margin-top:5px;text-align:right;color:#9aafd9;font-size:9px}
 .chat-message.system{background:#332b51;border-color:#9d82e8}
 .chat-message.system p{color:#f5eaff}
+
+.chat-weekly-summary{margin:10px 0;padding:12px;border:1px solid #d6a63b66;border-radius:12px;background:#172b51;color:#fff;text-align:left}
+.chat-weekly-summary strong{display:block;color:#ffd56a;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.chat-weekly-summary p{margin:6px 0 0;color:#e4ebff;font-size:12px;line-height:1.55}
