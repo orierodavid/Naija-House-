@@ -93,7 +93,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
       const { data: shared } = await supabase.from("chat_shared_transcripts")
         .select("id,sender_user_id,body,original_created_at").eq("season_id", season.id)
         .order("original_created_at", { ascending: true }).limit(60);
-      const sharedMessages = (shared || []).map((item) => ({
+      const sharedMessages = (shared || []).map((item: { id: string; sender_user_id: string; body: string; original_created_at: string }) => ({
         id: "shared-" + item.id, sender_user_id: item.sender_user_id,
         message_kind: "system" as const, body: "Shared private chat: " + item.body,
         created_at: item.original_created_at,
