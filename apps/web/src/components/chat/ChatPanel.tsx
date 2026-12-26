@@ -146,7 +146,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
             .eq("thread_id", threadId)
             .order("created_at", { ascending: false })
             .limit(60)
-            .then(({ data }) => {
+            .then(({ data }: { data: Message[] | null }) => {
               const recovered = ((data || []) as Message[]).reverse();
               setMessages((current) => {
                 const byId = new Map(current.map((message) => [message.id, message]));
