@@ -137,7 +137,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
         setMessages((current) => current.some((item) => item.id === incoming.id) ? current : [...current, incoming].sort((a,b) => a.created_at.localeCompare(b.created_at)).slice(-60));
       });
     }
-    channel.subscribe((status) => {
+    channel.subscribe((status: string) => {
         // Re-fetch persisted history after every successful subscription/reconnect
         // so messages sent while the client was offline are not lost.
         if (status === "SUBSCRIBED") {
