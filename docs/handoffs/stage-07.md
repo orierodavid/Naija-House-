@@ -73,16 +73,23 @@ The publisher must be idempotent: one source event can create at most one system
 - Exact camera/live-stream provider and sponsor/ad inventory integrations. The visual controls can be designed, but must not claim to control real feeds or ads until those services are connected.
 
 ## Implementation progress (2026-12-26)
-- Added `20261226000000_stage07_chat_messaging.sql` on the Stage 7 branch only.
-- Added per-season main-house and viewer threads, plus private-thread membership with a hard maximum of three active housemates.
-- Added RLS for thread visibility, private membership, message reads and user-authored message inserts. Private messages are visible only to thread members; admin is not granted implicit private-thread access.
-- Added persisted messages and enabled Supabase Realtime for `chat_messages`.
-- Added an idempotent `house_events` insert trigger that publishes only `meal_judging_completed`, `chore_skipped` and `chore_excused` events with a field allowlist into both shared threads.
-- Connected the viewer live page to the authenticated persisted/realtime viewer chat. Guests see a sign-in prompt; no sample chat messages or fake viewer counts are shown.
-- No Stage 1–6 files or migrations were edited.
-- Not implemented yet: housemate chat UI, private-chat UI, weekly thread summaries, admin disclosure/participant acknowledgement, moderation/edit/delete, attachments, live video/camera controls, sponsor inventory integration.
-- The Stage 6 authenticated E2E remains a blocker: its full workflow still fails at admin opening meal judging. Clean migration replay and web checks have passed on earlier Stage 6 commits; current branch checks are being rerun after the Stage 7 migration.
+- Added `20261226000000_stage07_chat_messaging.sql`: per-season main-house and viewer threads, private threads, membership, RLS, persisted messages and Supabase Realtime publication.
+- Added an idempotent `house_events` insert trigger that publishes only `meal_judging_completed`, `chore_skipped` and `chore_excused` events with a field allowlist into the two shared threads.
+- Added authenticated viewer chat to `/live` and housemate main/private chat to `/house-chat`. Private chats contain at most three active housemates; only members can read or write.
+- Realtime reconnect performs a persisted-history catch-up so missed messages are recovered.
+- Added `20261226003000_stage07_weekly_chat_summaries.sql` and admin publishing route `/admin/chat-summary`. Summaries are thread-scoped and do not read or mutate Stage 4 AI memories.
+- Added `20261226004000_stage07_private_chat_disclosure.sql` and admin route `/admin/private-chat-disclosure`. Admin sends in-app notices; every participant must acknowledge before the transcript-sharing RPC copies messages to a viewer-readable transcript table. Admins do not gain access to private chat content.
+- Added authenticated Playwright coverage for main-house chat, private thread creation/member access, and viewer isolation.
+- Added Stage 6 judging RPC hardening migration `20261226002000_stage06_open_judging_hardening.sql` on both Stage 6 and Stage 7 branches: explicit admin check, atomic row lock/update, idempotent already-open handling and duration validation.
+- No Stage 1–5 source files or migrations were changed. Stage 7 remains stacked on Stage 6.
 
+## Verification
+- Stage 7 clean replay and SQL tests passed on the earlier Stage 7 migration set; the newer weekly-summary and disclosure migrations are being replayed in the latest run.
+- The latest Stage 6 web typecheck passed. The latest Stage 6 clean replay and authenticated browser E2E are still running against the judging hardening migration.
+- The previous authenticated browser run isolated the failure to the admin opening of viewer meal judging; the latest run must pass this exact workflow before Stage 6 can be called complete.
+- Verify Stage 7 production build/typecheck, authenticated group/private/viewer chat E2E, disclosure RLS, and event-publisher idempotency before marking PR #6 ready.
+- Verify current Vercel preview routes by HTTP response; HTTP 200 alone does not prove authenticated chat behavior.
+- Confirm chat/event rendering never affects HOH, immunity, nominations, votes or eviction logic.
 ## Verification
 - Current clean database replay and web build/typecheck must pass against the new migration.
 - Add RLS tests for admin, housemate and viewer roles, including private-thread membership and disclosure boundaries.
