@@ -146,3 +146,8 @@ button,input,select,textarea{font:inherit}
 .chat-weekly-summary{margin:10px 0;padding:12px;border:1px solid #d6a63b66;border-radius:12px;background:#172b51;color:#fff;text-align:left}
 .chat-weekly-summary strong{display:block;color:#ffd56a;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
 .chat-weekly-summary p{margin:6px 0 0;color:#e4ebff;font-size:12px;line-height:1.55}
+
+.chat-disclosure-notice{margin:10px 0;padding:12px;border:1px solid #d6a63b88;border-radius:12px;background:#30284a;color:#fff;text-align:left}
+.chat-disclosure-notice strong{display:block;color:#ffd56a;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.chat-disclosure-notice p{margin:6px 0;color:#f0eaff;font-size:12px;line-height:1.5}
+.chat-disclosure-notice button{margin-top:6px;border-radius:8px;background:#f4b329;padding:8px 12px;color:#171717;font-size:12px;font-weight:700}
