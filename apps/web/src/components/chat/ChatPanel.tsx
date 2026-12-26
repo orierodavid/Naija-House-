@@ -12,7 +12,7 @@ type Message = {
   created_at: string;
 };
 
-export function ChatPanel({ audience = "viewer" }: { audience?: "viewer" | "housemate" }) {
+export function ChatPanel({ audience = "viewer", privateThreadId = null }: { audience?: "viewer" | "housemate"; privateThreadId?: string | null }) {
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [threadId, setThreadId] = useState<string | null>(null);
@@ -44,6 +44,19 @@ export function ChatPanel({ audience = "viewer" }: { audience?: "viewer" | "hous
       return;
     }
     setUserId(auth.user.id);
+    if (privateThreadId) {
+      const { data: privateThread, error: privateError } = await supabase.from("chat_threads")
+        .select("id").eq("id", privateThreadId).eq("thread_type", "private").maybeSingle();
+      if (privateError || !privateThread) {
+        setThreadId(null); setMessages([]); setNotice(privateError?.message || "You are not a member of this private conversation."); setLoading(false); return;
+      }
+      setThreadId(privateThread.id);
+      const { data: privateRows, error: privateRowsError } = await supabase.from("chat_messages")
+        .select("id,sender_user_id,message_kind,body,created_at").eq("thread_id", privateThread.id)
+        .order("created_at", { ascending: false }).limit(60);
+      if (privateRowsError) setNotice(privateRowsError.message);
+      setMessages(((privateRows || []) as Message[]).reverse()); setLoading(false); return;
+    }
     const { data: season, error: seasonError } = await supabase
       .from("seasons").select("id").in("phase", ["live", "finale"])
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -67,7 +80,7 @@ export function ChatPanel({ audience = "viewer" }: { audience?: "viewer" | "hous
     if (messageError) setNotice(messageError.message);
     setMessages(((rows || []) as Message[]).reverse());
     setLoading(false);
-  }, [audience, supabase]);
+  }, [audience, privateThreadId, supabase]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -97,7 +110,7 @@ export function ChatPanel({ audience = "viewer" }: { audience?: "viewer" | "hous
   }
 
   return <section className="chat-preview">
-    <div className="chat-tabs"><span className="chat-active">☷ {audience === "viewer" ? "Viewer chat" : "House chat"}</span></div>
+    <div className="chat-tabs"><span className="chat-active">☷ {privateThreadId ? "Private chat" : audience === "viewer" ? "Viewer chat" : "Main house chat"}</span></div>
     <div className="chat-empty" aria-live="polite">
       {loading ? <p>Loading conversation…</p> : messages.length === 0 ? <><span className="chat-bubble">☷</span><h2>{threadId ? "Start the conversation" : "Join the conversation"}</h2><p>{notice || "No messages yet. Be the first to say hello."}</p></> : <div className="chat-message-list">
         {messages.map((message) => <article key={message.id} className={message.message_kind === "system" ? "chat-message system" : "chat-message"}>
