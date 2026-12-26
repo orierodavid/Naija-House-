@@ -394,6 +394,20 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
     .select("alert_type").eq("season_id", season.id).eq("week_number", 3)
     .eq("alert_type", "stage06_cook_assignment_admin_required").single();
   expect(adminAlert).toBeTruthy();
+  // The immunity winner gets one server-validated save selection in week 3.
+  await db.from("seasons").update({ current_week: 3 }).eq("id", season.id);
+  const immunityContext = await browser.newContext();
+  const immunityPage = await immunityContext.newPage();
+  await signIn(immunityPage, { email: "housemate-2@gist-house.test", password });
+  await expect(immunityPage.getByRole("heading", { name: "Use your immunity save" })).toBeVisible();
+  await immunityPage.getByLabel("Housemate to save").selectOption({ label: "Test Housemate 1" });
+  await immunityPage.getByRole("button", { name: "Confirm immunity save" }).click();
+  await expect(immunityPage.getByRole("status").filter({ hasText: "Immunity save confirmed." })).toBeVisible();
+  const { data: immunityState } = await db.from("weekly_state")
+    .select("saved_housemate_user_id").eq("season_id", season.id).eq("week_number", 3).single();
+  expect(immunityState?.saved_housemate_user_id).toBe(housemate1Id);
+  await immunityContext.close();
+
 
   await Promise.all([adminContext.close(), hohContext.close(), wagerContext.close(), viewerContext.close()]);
 });
