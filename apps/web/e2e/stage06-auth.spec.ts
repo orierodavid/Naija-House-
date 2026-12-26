@@ -413,6 +413,34 @@ test("Stage 7 housemate and viewer chat is authenticated, persistent and private
   await secondPage.getByRole("button", { name: /Private E2E chat/ }).click();
   await expect(secondPage.getByText(privateMessage)).toBeVisible();
 
+  const { data: privateThread } = await db.from("chat_threads").select("id")
+    .eq("season_id", season.id).eq("thread_type", "private").eq("title", "Private E2E chat")
+    .order("created_at", { ascending: false }).limit(1).single();
+  if (!privateThread) throw new Error("Private chat thread fixture was not found.");
+  const adminClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: adminAuthError } = await adminClient.auth.signInWithPassword(admin);
+  if (adminAuthError) throw adminAuthError;
+  const { error: noticeError } = await adminClient.rpc("stage07_request_private_chat_disclosure", { p_thread_id: privateThread.id });
+  if (noticeError) throw noticeError;
+
+  await housematePage.reload();
+  await housematePage.goto("/house-chat");
+  await housematePage.getByRole("button", { name: /Private E2E chat/ }).click();
+  await expect(housematePage.getByText("Admin disclosure notice")).toBeVisible();
+  await housematePage.getByRole("button", { name: "Acknowledge notice" }).click();
+  await expect(housematePage.getByText(/You've acknowledged this notice/)).toBeVisible();
+
+  await secondPage.reload();
+  await secondPage.goto("/house-chat");
+  await secondPage.getByRole("button", { name: /Private E2E chat/ }).click();
+  await expect(secondPage.getByText("Admin disclosure notice")).toBeVisible();
+  await secondPage.getByRole("button", { name: "Acknowledge notice" }).click();
+  await expect(secondPage.getByText(/You've acknowledged this notice/)).toBeVisible();
+
+  const { data: sharedCount, error: shareError } = await adminClient.rpc("stage07_share_private_chat_with_viewers", { p_thread_id: privateThread.id });
+  if (shareError) throw shareError;
+  expect(Number(sharedCount)).toBeGreaterThan(0);
+
   await signIn(viewerPage, viewer);
   await viewerPage.goto("/live");
   await expect(viewerPage.getByText("Viewer chat")).toBeVisible();
