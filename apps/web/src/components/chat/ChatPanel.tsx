@@ -91,7 +91,25 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
         const incoming = payload.new as Message;
         setMessages((current) => current.some((item) => item.id === incoming.id) ? current : [...current, incoming].slice(-60));
       })
-      .subscribe();
+      .subscribe((status) => {
+        // Re-fetch persisted history after every successful subscription/reconnect
+        // so messages sent while the client was offline are not lost.
+        if (status === "SUBSCRIBED") {
+          void supabase.from("chat_messages")
+            .select("id,sender_user_id,message_kind,body,created_at")
+            .eq("thread_id", threadId)
+            .order("created_at", { ascending: false })
+            .limit(60)
+            .then(({ data }) => {
+              const recovered = ((data || []) as Message[]).reverse();
+              setMessages((current) => {
+                const byId = new Map(current.map((message) => [message.id, message]));
+                for (const message of recovered) byId.set(message.id, message);
+                return Array.from(byId.values()).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-60);
+              });
+            });
+        }
+      });
     return () => { void supabase.removeChannel(channel); };
   }, [supabase, threadId]);
 
