@@ -4,7 +4,7 @@
 - Branch: `stage-05-games`
 - Base: `stage-04-house-engine`
 - Development Supabase project: `gist-house-dev` (`vuegfyycglkjmxmgvjuf`)
-- 27 Stage 5 database migrations applied to dev.
+- 28 Stage 5 database migrations are now in the branch; the immunity-save follow-up migration is awaiting clean-replay validation before deployment to dev.
 - Stage 5 Edge Functions deployed and ACTIVE with JWT verification enabled.
 - Minute scheduler installed and active.
 - 63 Stage 5 pgTAP assertions passed: 36 core game/task/wager assertions, 15 retry-safety and RPC-permission assertions, and 12 runtime retry assertions. These include checks that weeks 6 and 7 (not finale week 8) are immunity weeks in an eight-week season.
@@ -78,6 +78,7 @@ Private game answer keys are admin/service-role only. Attempts and timed actions
 25. `202612220240_stage05_enabled_backup_filter.sql`
 26. `202612220250_stage05_retry_safety.sql`
 27. `202612220260_stage05_retry_rpc_grants.sql`
+28. `202612220270_stage05_immunity_save.sql` — immunity winner save selection, one-time guard and housemates-only event.
 
 ## SQL functions and triggers
 Core RPCs:
@@ -99,6 +100,7 @@ Core RPCs:
 - `stage05_admin_reuse_oldest_game`
 - `stage05_scheduler_tick`
 - `admin_update_stage05_schedule`
+- `stage05_save_housemate` (immunity winner selects one other active housemate once during an immunity week; event visibility is housemates only)
 
 Triggers/helpers:
 - weekly_state creation on each new season week
@@ -119,6 +121,7 @@ Triggers/helpers:
 - `generate-weekly-tasks`
 - `submit-task-result`
 - `review-task`
+- `save-immunity-housemate` (authenticated Edge Function wrapping the immunity-save RPC)
 
 All service-role keys remain server-side. Existing Supabase environment variables:
 - `SUPABASE_URL`
@@ -134,6 +137,7 @@ All service-role keys remain server-side. Existing Supabase environment variable
 - Supabase security advisor reported 0 critical issues. There are 19 warning-level issues across the project, including Stage 5 SECURITY DEFINER RPCs that enforce admin/owner checks and use an empty search path; re-review before production.
 
 ## Tests
+- `supabase/tests/stage05_immunity_save.test.sql`: 5 pgTAP assertions for RPC existence, winner authorization path, saved-housemate persistence, housemates-only visibility and one-time use (pending clean-replay validation).
 - `supabase/tests/stage05_games.test.sql`: 36 pgTAP assertions passed against `gist-house-dev`.
 - `supabase/tests/stage05_retry_safety.test.sql`: 15 pgTAP assertions passed for retry guards and RPC permissions.
 - `supabase/tests/stage05_retry_runtime.test.sql`: 12 pgTAP assertions passed for repeated game start, game submission, Speed Tap action, wager entry and task submission.
@@ -179,7 +183,7 @@ All service-role keys remain server-side. Existing Supabase environment variable
 The SQL RPCs and private trigger helpers are listed above. Shared TypeScript exports include `GAME_LIBRARY`, `MIN_GAMES_FOR_SEASON`, `assertGamePoolSize`, `nextGamePhase`, `createGameRuntime`, `startGameRuntime`, `recordGameAnswer`, `prepareGameSubmission`, `markGameSubmitted`, `showGameResult`, and `toGameViewModel`.
 
 ### Endpoints
-11 active Edge Functions listed above.
+12 Edge Functions listed above.
 
 ### Environment variables
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only).
