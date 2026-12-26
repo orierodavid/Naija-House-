@@ -199,7 +199,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
   }
   async function completeChore(id:string){await call("stage06_complete_chore",{p_chore_id:id});setNotice("Chore marked complete.");await refresh();}
   async function skipChore(id:string){await call("stage06_record_chore_skip",{p_chore_id:id});setNotice("Skipped chore recorded.");await refresh();}
-  async function excuseChore(id:string){if(!adminReason.trim())throw new Error("Enter an admin reason first.");await call("stage06_excuse_chore",{p_chore_id:id,p_reason:adminReason.trim()});setAdminReason("");setNotice("Chore excused.");await refresh();}
+  async function excuseChore(id:string){if(!adminReason.trim())throw new Error("Enter an admin reason first.");await call("stage06_excuse_chore",{p_chore_id:id,p_reason:adminReason.trim()});setAdminReason("");await refresh();setNotice("Chore excused.");}
   async function generateChores(){await call("stage06_generate_daily_chores",{p_season_id:seasonId,p_week:week,p_chore_date:new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"})});setNotice("Today's chores generated.");await refresh();}
   async function assignRole(){if(!adminPerson||!adminReason.trim())throw new Error("Choose a housemate and enter an override reason.");await call("stage06_assign_role",{p_season_id:seasonId,p_week:week,p_role:adminRole,p_housemate_user_id:adminPerson,p_reason:adminReason.trim()});setNotice("Role override saved.");setAdminReason("");await refresh();}
   async function claimRole(roleName:HouseRole){await call("stage06_wager_claim_role",{p_season_id:seasonId,p_week:week,p_role:roleName});setNotice("Wager perk role claimed.");await refresh();}
