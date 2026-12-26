@@ -226,7 +226,7 @@ create trigger stage07_create_chat_threads_after_season_insert
 after insert on public.seasons
 for each row execute function private.stage07_create_season_chat_threads();
 
-do $
+do $$
 begin
   if exists(select 1 from pg_publication where pubname='supabase_realtime')
      and not exists(
