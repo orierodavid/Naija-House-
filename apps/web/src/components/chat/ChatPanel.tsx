@@ -21,10 +21,12 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
+  const [weeklySummary, setWeeklySummary] = useState<{ week_number: number; summary: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setNotice("");
+    setWeeklySummary(null);
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) {
       setUserId(null);
@@ -51,6 +53,8 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
         setThreadId(null); setMessages([]); setNotice(privateError?.message || "You are not a member of this private conversation."); setLoading(false); return;
       }
       setThreadId(privateThread.id);
+      const { data: privateSummary } = await supabase.from("chat_weekly_summaries").select("week_number,summary").eq("thread_id", privateThread.id).order("week_number", { ascending: false }).limit(1).maybeSingle();
+      setWeeklySummary(privateSummary || null);
       const { data: privateRows, error: privateRowsError } = await supabase.from("chat_messages")
         .select("id,sender_user_id,message_kind,body,created_at").eq("thread_id", privateThread.id)
         .order("created_at", { ascending: false }).limit(60);
@@ -74,6 +78,8 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
       return;
     }
     setThreadId(thread.id);
+    const { data: summary } = await supabase.from("chat_weekly_summaries").select("week_number,summary").eq("thread_id", thread.id).order("week_number", { ascending: false }).limit(1).maybeSingle();
+    setWeeklySummary(summary || null);
     const { data: rows, error: messageError } = await supabase
       .from("chat_messages").select("id,sender_user_id,message_kind,body,created_at")
       .eq("thread_id", thread.id).order("created_at", { ascending: false }).limit(60);
@@ -129,6 +135,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
 
   return <section className="chat-preview">
     <div className="chat-tabs"><span className="chat-active">☷ {privateThreadId ? "Private chat" : audience === "viewer" ? "Viewer chat" : "Main house chat"}</span></div>
+    {weeklySummary && <aside className="chat-weekly-summary"><strong>Week {weeklySummary.week_number} summary</strong><p>{weeklySummary.summary}</p></aside>}
     <div className="chat-empty" aria-live="polite">
       {loading ? <p>Loading conversation…</p> : messages.length === 0 ? <><span className="chat-bubble">☷</span><h2>{threadId ? "Start the conversation" : "Join the conversation"}</h2><p>{notice || "No messages yet. Be the first to say hello."}</p></> : <div className="chat-message-list">
         {messages.map((message) => <article key={message.id} className={message.message_kind === "system" ? "chat-message system" : "chat-message"}>
