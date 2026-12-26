@@ -138,10 +138,21 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
     setMyRating(scores);await refresh(true);
   }
   async function openJudging() {
-    const session=sessions.find(s=>s.status==="cooked"||s.status==="ready"||!s.judging_opens_at);
-    if(!session) throw new Error("No meal is waiting for judging.");
+    // Read the candidate directly at click time: the workspace list can be stale
+    // after the cook submits a meal or after a realtime refresh is in flight.
+    const {data:session,error:sessionError}=await supabase.from("cooking_sessions")
+      .select("id,status")
+      .eq("season_id",seasonId)
+      .eq("week_number",week)
+      .eq("status","cooked")
+      .order("created_at",{ascending:false})
+      .limit(1)
+      .maybeSingle();
+    if(sessionError) throw sessionError;
+    if(!session) throw new Error("No cooked meal is waiting for judging. Refresh the page and try again.");
     const closes=await call("stage06_open_meal_judging",{p_session_id:session.id});
-    await refresh(true);return String(closes);
+    await refresh(true);
+    return String(closes);
   }
   async function completeChore(id:string){await call("stage06_complete_chore",{p_chore_id:id});setNotice("Chore marked complete.");await refresh();}
   async function skipChore(id:string){await call("stage06_record_chore_skip",{p_chore_id:id});setNotice("Skipped chore recorded.");await refresh();}
