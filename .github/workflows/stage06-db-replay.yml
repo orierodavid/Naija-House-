@@ -1,11 +1,6 @@
 name: Stage 6 clean database replay
 
 on:
-  push:
-    branches: [stage-06-chores-cooking]
-    paths:
-      - "supabase/**"
-      - ".github/workflows/stage06-db-replay.yml"
   pull_request:
     paths:
       - "supabase/**"
