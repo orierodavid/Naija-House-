@@ -38,12 +38,12 @@ language sql
 stable
 security definer
 set search_path=''
-as $
+as $$
   select exists(select 1 from public.chat_private_disclosure_notices d where d.thread_id=p_thread_id)
     and not exists(select 1 from public.chat_private_disclosure_notices d where d.thread_id=p_thread_id and (d.acknowledged_at is null or d.shared_at is null))
     and (select count(*) from public.chat_private_disclosure_notices d where d.thread_id=p_thread_id)
         = (select count(*) from public.chat_thread_members m where m.thread_id=p_thread_id)
-$;
+$$;
 revoke all on function public.stage07_private_chat_is_shared(uuid) from public,anon;
 grant execute on function public.stage07_private_chat_is_shared(uuid) to authenticated;
 
