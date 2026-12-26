@@ -366,3 +366,70 @@ test("signed-out visitor cannot access housemate workflows", async ({ page }) =>
   await page.goto("/chores");
   await expect(page.getByText("Sign in to access the house.")).toBeVisible();
 });
+
+
+test("Stage 7 housemate and viewer chat is authenticated, persistent and private", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const db = serviceClient();
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+  const { data: season } = await db.from("seasons").select("id").eq("name", "Local E2E Test Season").single();
+  if (!season) throw new Error("Local E2E season missing for Stage 7 chat test.");
+  const { data: users } = await db.auth.admin.listUsers({ page: 1, perPage: 100 });
+  const findUser = (email: string) => users.users.find((u) => u.email === email)?.id;
+  const housemate1Id = findUser("housemate-1@gist-house.test");
+  const housemate2Id = findUser("housemate-2@gist-house.test");
+  const housemate3Id = findUser("housemate-3@gist-house.test");
+  if (!housemate1Id || !housemate2Id || !housemate3Id) throw new Error("Housemate fixtures missing for private chat test.");
+
+  const housemateContext = await browser.newContext();
+  const secondContext = await browser.newContext();
+  const viewerContext = await browser.newContext();
+  const housematePage = await housemateContext.newPage();
+  const secondPage = await secondContext.newPage();
+  const viewerPage = await viewerContext.newPage();
+
+  await signIn(housematePage, housemate);
+  await housematePage.goto("/house-chat");
+  await expect(housematePage.getByRole("heading", { name: "House chat" })).toBeVisible();
+  await expect(housematePage.getByText("Main house chat")).toBeVisible();
+  const houseMessage = "Stage 7 house chat E2E " + Date.now();
+  await housematePage.getByLabel("Chat message").fill(houseMessage);
+  await housematePage.getByRole("button", { name: "Send message" }).click();
+  await expect(housematePage.getByText(houseMessage)).toBeVisible();
+
+  await housematePage.getByLabel("Participants").selectOption([housemate2Id, housemate3Id]);
+  await housematePage.getByLabel("Conversation name (optional)").fill("Private E2E chat");
+  await housematePage.getByRole("button", { name: "Create private chat" }).click();
+  await expect(housematePage.getByText("Private conversation created. Only its participants can read it.")).toBeVisible();
+  const privateMessage = "Private Stage 7 E2E " + Date.now();
+  await housematePage.getByLabel("Chat message").fill(privateMessage);
+  await housematePage.getByRole("button", { name: "Send message" }).click();
+  await expect(housematePage.getByText(privateMessage)).toBeVisible();
+
+  await signIn(secondPage, { email: "housemate-2@gist-house.test", password });
+  await secondPage.goto("/house-chat");
+  await expect(secondPage.getByRole("button", { name: /Private E2E chat/ })).toBeVisible();
+  await secondPage.getByRole("button", { name: /Private E2E chat/ }).click();
+  await expect(secondPage.getByText(privateMessage)).toBeVisible();
+
+  await signIn(viewerPage, viewer);
+  await viewerPage.goto("/live");
+  await expect(viewerPage.getByText("Viewer chat")).toBeVisible();
+  const viewerMessage = "Stage 7 viewer chat E2E " + Date.now();
+  await viewerPage.getByLabel("Chat message").fill(viewerMessage);
+  await viewerPage.getByRole("button", { name: "Send message" }).click();
+  await expect(viewerPage.getByText(viewerMessage)).toBeVisible();
+
+  const viewerClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: viewerAuthError } = await viewerClient.auth.signInWithPassword(viewer);
+  if (viewerAuthError) throw viewerAuthError;
+  const { data: privateRows, error: privateReadError } = await viewerClient.from("chat_threads")
+    .select("id").eq("id", (await db.from("chat_threads").select("id").eq("season_id", season.id).eq("thread_type", "private").order("created_at", { ascending: false }).limit(1).single()).data!.id);
+  if (privateReadError) throw privateReadError;
+  expect(privateRows).toHaveLength(0);
+
+  await housemateContext.close();
+  await secondContext.close();
+  await viewerContext.close();
+});
