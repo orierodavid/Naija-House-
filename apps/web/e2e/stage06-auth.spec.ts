@@ -45,8 +45,19 @@ async function createWindowAndExpire(
   );
   if (weekError) throw weekError;
 
+  // The four-week fixture has one immunity week (week 3). Keep the
+  // Stage 5 invariant intact whenever the fixture seeds an HOH in that week.
+  const { data: seasonConfig, error: seasonConfigError } = await db.from("seasons")
+    .select("season_weeks,immunity_weeks").eq("id", seasonId).single();
+  if (seasonConfigError) throw seasonConfigError;
+  const isImmunityWeek = week >= seasonConfig.season_weeks - seasonConfig.immunity_weeks && week < seasonConfig.season_weeks;
   const { error: stateError } = await db.from("weekly_state").upsert(
-    { season_id: seasonId, week_number: week, hoh_user_id: hohUserId },
+    {
+      season_id: seasonId,
+      week_number: week,
+      hoh_user_id: hohUserId,
+      immunity_winner_user_id: isImmunityWeek ? hohUserId : null,
+    },
     { onConflict: "season_id,week_number" },
   );
   if (stateError) throw stateError;
