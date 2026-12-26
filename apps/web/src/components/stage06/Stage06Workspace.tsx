@@ -27,6 +27,8 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
   const [housemates,setHousemates]=useState<Housemate[]>([]);
   const [assignments,setAssignments]=useState<any[]>([]);
   const [cookWindow,setCookWindow]=useState<any>(null);
+  const [weeklyState,setWeeklyState]=useState<any>(null);
+  const [saveTarget,setSaveTarget]=useState("");
   const [pantry,setPantry]=useState<any[]>([]);
   const [budget,setBudget]=useState(50000);
   const [spent,setSpent]=useState(0);
@@ -61,7 +63,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
       if(seasonError) throw seasonError;
       if(!season) throw new Error("There is no live season at the moment.");
       setSeasonId(season.id);setWeek(Number(season.current_week||1));
-      const [{data:roster,error:rosterError},{data:roleRows,error:roleError},{data:pantryRows,error:pantryError},{data:priceRows,error:priceError},{data:budgetRow,error:budgetError},{data:settingRow,error:settingError},{data:mealRows,error:mealError},{data:choreRows,error:choreError}] = await Promise.all([
+      const [{data:roster,error:rosterError},{data:roleRows,error:roleError},{data:pantryRows,error:pantryError},{data:priceRows,error:priceError},{data:budgetRow,error:budgetError},{data:settingRow,error:settingError},{data:mealRows,error:mealError},{data:choreRows,error:choreError},{data:weeklyRow,error:weeklyStateError}] = await Promise.all([
         supabase.from("housemates").select("user_id,character_id,characters(name)").eq("season_id",season.id).eq("status","active"),
         supabase.from("weekly_house_roles").select("role,housemate_user_id,assignment_method,reason").eq("season_id",season.id).eq("week_number",season.current_week),
         supabase.from("pantry_items").select("id,name,unit,active").eq("active",true).order("name"),
@@ -71,7 +73,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
         supabase.from("cooking_sessions").select("id,dish_name,portions,spent_ngn,budget_snapshot_ngn,status,judging_opens_at,judging_closes_at,final_scores,verdict,cook_user_id").eq("season_id",season.id).eq("week_number",season.current_week).order("created_at",{ascending:false}),
         audience==="viewer" ? Promise.resolve({data:[],error:null} as any) : supabase.from("chore_assignments").select("id,housemate_user_id,chore_key,chore_date,status,excuse_reason,role").eq("season_id",season.id).eq("week_number",season.current_week).order("chore_date",{ascending:false})
       ]);
-      for(const e of [rosterError,roleError,pantryError,priceError,budgetError,settingError,mealError,choreError]) if(e) throw e;
+      for(const e of [rosterError,roleError,pantryError,priceError,budgetError,settingError,mealError,choreError,weeklyStateError]) if(e) throw e;\n      setWeeklyState(weeklyRow||null);
       const people=(roster||[]).map((h:any)=>({user_id:h.user_id,name:h.characters?.name||"Housemate"}));
       setHousemates(people);
       setAssignments((roleRows||[]).map((r:any)=>({...r,housemateUserId:r.housemate_user_id,displayName:people.find((h:any)=>h.user_id===r.housemate_user_id)?.name||"Housemate",method:r.assignment_method})));
@@ -124,7 +126,7 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
   const ownChores=chores.filter(c=>c.status==="assigned"||c.status==="skipped"||c.status==="completed"||c.status==="excused");
   const budgetRemaining=Math.max(0,budget-spent);
 
-  async function chooseCook(id:string) {
+  async function saveHousemate() {\n    if(!saveTarget) throw new Error("Choose an active housemate to save.");\n    await call("stage05_save_housemate",{p_season_id:seasonId,p_week_number:week,p_saved_housemate_user_id:saveTarget});\n    setNotice("Immunity save confirmed.");setSaveTarget("");await refresh(true);\n  }\n  async function chooseCook(id:string) {
     const data=await call("stage06_hoh_choose_cook",{p_season_id:seasonId,p_week:week,p_housemate_user_id:id});
     await refresh(true);return data;
   }
