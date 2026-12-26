@@ -113,7 +113,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_private_disclosure_notices", filter: "thread_id=eq." + privateThreadId }, () => {
         void supabase.from("chat_private_disclosure_notices")
           .select("notice_text,acknowledged_at").eq("thread_id", privateThreadId).maybeSingle()
-          .then(({ data }) => setDisclosureNotice(data || null));
+          .then(({ data }: { data: { notice_text: string; acknowledged_at: string | null } | null }) => setDisclosureNotice(data || null));
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
