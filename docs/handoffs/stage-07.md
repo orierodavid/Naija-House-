@@ -73,14 +73,14 @@ The publisher must be idempotent: one source event can create at most one system
 - Exact camera/live-stream provider and sponsor/ad inventory integrations. The visual controls can be designed, but must not claim to control real feeds or ads until those services are connected.
 
 ## Implementation progress (2026-12-26)
-- Added `20261226000000_stage07_chat_messaging.sql`: per-season main-house and viewer threads, private threads, membership, RLS, persisted messages and Supabase Realtime publication.
+- Added `20261226000000_stage07_chat_messaging.sql`: per-season main-house and viewer threads, private threads, membership, RLS, persisted messages and Supabase Realtime publication. A season-insert trigger creates the two shared threads immediately for each new season.
 - Added an idempotent `house_events` insert trigger that publishes only `meal_judging_completed`, `chore_skipped` and `chore_excused` events with a field allowlist into the two shared threads.
 - Added authenticated viewer chat to `/live` and housemate main/private chat to `/house-chat`. Private chats contain at most three active housemates; only members can read or write.
 - Realtime reconnect performs a persisted-history catch-up so missed messages are recovered.
 - Added `20261226003000_stage07_weekly_chat_summaries.sql` and admin publishing route `/admin/chat-summary`. Summaries are thread-scoped and do not read or mutate Stage 4 AI memories.
 - Added `20261226004000_stage07_private_chat_disclosure.sql` and admin route `/admin/private-chat-disclosure`. Admin sends in-app notices; every participant must acknowledge before the transcript-sharing RPC copies messages to a viewer-readable transcript table. Admins do not gain access to private chat content.
 - Added authenticated Playwright coverage for main-house chat, private thread creation/member access, and viewer isolation.
-- Hardened the Stage 6 judging UI without changing the existing dev-matched SQL function metadata: the control is explicitly `type=button`, verifies persisted status after the RPC, and falls back to an atomic update guarded by the existing admin RLS policy.
+- Hardened the Stage 6 judging UI without changing existing dev-matched SQL function metadata: the control is explicitly `type=button`, and opens the window using a conditional atomic update guarded by the existing admin RLS policy.
 - No Stage 1–5 source files or migrations were changed. Stage 7 remains stacked on Stage 6.
 
 ## Verification
