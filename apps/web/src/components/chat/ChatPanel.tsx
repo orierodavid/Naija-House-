@@ -74,7 +74,7 @@ export function ChatPanel({ audience = "viewer" }: { audience?: "viewer" | "hous
   useEffect(() => {
     if (!threadId) return;
     const channel = supabase.channel("stage07-chat-" + threadId)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "thread_id=eq." + threadId }, (payload) => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "thread_id=eq." + threadId }, (payload: { new: Message }) => {
         const incoming = payload.new as Message;
         setMessages((current) => current.some((item) => item.id === incoming.id) ? current : [...current, incoming].slice(-60));
       })
