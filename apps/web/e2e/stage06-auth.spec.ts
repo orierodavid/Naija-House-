@@ -254,7 +254,9 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
     const { data, error } = await db.from("cooking_sessions").select("status").eq("id", meal.id).single();
     if (error) throw error;
     if (data.status === "judging") return data;
-    const alerts = await adminPage.getByRole("alert").allTextContents();
+    const alerts = (await adminPage.getByRole("alert").allTextContents())
+      .map((message) => message.trim())
+      .filter(Boolean);
     if (alerts.length) throw new Error("Admin judging open failed: " + alerts.join(" | "));
     return null;
   }, "admin opening the meal judging window", 15_000);
