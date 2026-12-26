@@ -202,7 +202,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path=''
-as $
+as $seasonthreads$
 begin
   insert into public.chat_threads(season_id,thread_type)
   values(new.id,'main_house')
@@ -212,7 +212,7 @@ begin
   on conflict (season_id) where thread_type='viewer' do nothing;
   return new;
 end
-$;
+$seasonthreads$;
 revoke all on function private.stage07_create_season_chat_threads() from public,anon,authenticated;
 create trigger stage07_create_chat_threads_after_season_insert
 after insert on public.seasons
