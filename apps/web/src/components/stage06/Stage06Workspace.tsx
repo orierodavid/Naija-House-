@@ -128,7 +128,12 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
   const ownChores=chores.filter(c=>c.status==="assigned"||c.status==="skipped"||c.status==="completed"||c.status==="excused");
   const budgetRemaining=Math.max(0,budget-spent);
 
-  async function saveHousemate() {\n    if(!saveTarget) throw new Error("Choose an active housemate to save.");\n    await call("stage05_save_housemate",{p_season_id:seasonId,p_week_number:week,p_saved_housemate_user_id:saveTarget});\n    setNotice("Immunity save confirmed.");setSaveTarget("");await refresh(true);\n  }\n  async function chooseCook(id:string) {
+  async function saveHousemate() {
+    if(!saveTarget) throw new Error("Choose an active housemate to save.");
+    await call("stage05_save_housemate",{p_season_id:seasonId,p_week_number:week,p_saved_housemate_user_id:saveTarget});
+    setNotice("Immunity save confirmed.");setSaveTarget("");await refresh(true);
+  }
+  async function chooseCook(id:string) {
     const data=await call("stage06_hoh_choose_cook",{p_season_id:seasonId,p_week:week,p_housemate_user_id:id});
     await refresh(true);return data;
   }
