@@ -36,7 +36,7 @@ export function HousemateGameWorkspace() {
         .select("id,game_id,session_type,opens_at,closes_at")
         .eq("season_id", season.id).eq("week_number", season.current_week)
         .in("session_type", ["hoh", "wager"]).eq("status", "open")
-        .lte("opens_at", now).gt("closes_at", now).order("opens_at", { ascending: true }).limit(1);
+        .lte("opens_at", now).gt("closes_at", now).order("opens_at", { ascending: false }).limit(1);
       if (sessionError || !sessions?.length) {
         if (active) { setNotice(sessionError?.message || "No house game is open right now. Check back at the scheduled game time."); setLoading(false); }
         return;
