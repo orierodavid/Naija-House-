@@ -32,17 +32,25 @@ create table public.chat_shared_transcripts (
 );
 create index chat_shared_transcripts_season_idx on public.chat_shared_transcripts(season_id,original_created_at);
 alter table public.chat_shared_transcripts enable row level security;
+create or replace function public.stage07_private_chat_is_shared(p_thread_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path=''
+as $
+  select exists(select 1 from public.chat_private_disclosure_notices d where d.thread_id=p_thread_id)
+    and not exists(select 1 from public.chat_private_disclosure_notices d where d.thread_id=p_thread_id and (d.acknowledged_at is null or d.shared_at is null))
+    and (select count(*) from public.chat_private_disclosure_notices d where d.thread_id=p_thread_id)
+        = (select count(*) from public.chat_thread_members m where m.thread_id=p_thread_id)
+$;
+revoke all on function public.stage07_private_chat_is_shared(uuid) from public,anon;
+grant execute on function public.stage07_private_chat_is_shared(uuid) to authenticated;
+
 create policy chat_shared_transcripts_viewer_read on public.chat_shared_transcripts
 for select to authenticated using (
   coalesce(auth.jwt()->'app_metadata'->>'role','')='viewer'
-  and exists (
-    select 1 from public.chat_private_disclosure_notices d
-    where d.thread_id=chat_shared_transcripts.thread_id and d.shared_at is not null
-  )
-  and not exists (
-    select 1 from public.chat_private_disclosure_notices d
-    where d.thread_id=chat_shared_transcripts.thread_id and d.acknowledged_at is null
-  )
+  and public.stage07_private_chat_is_shared(thread_id)
 );
 grant select on public.chat_shared_transcripts to authenticated;
 
