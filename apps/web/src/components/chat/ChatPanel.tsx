@@ -158,7 +158,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
             void supabase.from("chat_shared_transcripts")
               .select("id,sender_label,body,original_created_at")
               .eq("season_id", seasonId).order("original_created_at", { ascending: true }).limit(60)
-              .then(({ data }) => {
+              .then(({ data }: { data: { id: string; sender_label: string; body: string; original_created_at: string }[] | null }) => {
                 const recovered = (data || []).map((item: { id: string; sender_label: string; body: string; original_created_at: string }): Message => ({
                   id: "shared-" + item.id, sender_user_id: null, message_kind: "system",
                   body: "Shared private chat (" + item.sender_label + "): " + item.body,
