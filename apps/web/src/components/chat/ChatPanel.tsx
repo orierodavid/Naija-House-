@@ -193,7 +193,12 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
       thread_id: threadId, sender_user_id: userId, message_kind: "user", body: message,
     });
     if (error) setNotice(error.message);
-    else setBody("");
+    else {
+      setBody("");
+      // Do not depend on a Realtime subscription winning the race with send.
+      // Re-read the persisted row so the sender sees it even on first subscribe.
+      await load();
+    }
     setSending(false);
   }
 
