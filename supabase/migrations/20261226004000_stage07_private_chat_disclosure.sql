@@ -24,7 +24,7 @@ create table public.chat_shared_transcripts (
   source_message_id uuid not null unique references public.chat_messages(id) on delete restrict,
   thread_id uuid not null references public.chat_threads(id) on delete cascade,
   season_id uuid not null references public.seasons(id) on delete cascade,
-  sender_user_id uuid not null references auth.users(id),
+  sender_label text not null default 'Housemate',
   body text not null check (char_length(trim(body)) between 1 and 1000),
   original_created_at timestamptz not null,
   shared_at timestamptz not null default now(),
@@ -154,8 +154,8 @@ begin
   if v_notices <> v_members or v_acknowledged <> v_members then
     raise exception 'Every participant must be notified and acknowledge before sharing';
   end if;
-  insert into public.chat_shared_transcripts(source_message_id,thread_id,season_id,sender_user_id,body,original_created_at,shared_by)
-  select m.id,m.thread_id,v_season,m.sender_user_id,m.body,m.created_at,auth.uid()
+  insert into public.chat_shared_transcripts(source_message_id,thread_id,season_id,sender_label,body,original_created_at,shared_by)
+  select m.id,m.thread_id,v_season,'Housemate',m.body,m.created_at,auth.uid()
   from public.chat_messages m
   where m.thread_id=p_thread_id and m.message_kind='user'
   on conflict(source_message_id) do nothing;
