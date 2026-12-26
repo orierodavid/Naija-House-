@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
-import { GamePlayer } from "../../games/GamePlayer";
+import GamePlayer from "../../games/GamePlayer";
 import type { GameStartPayload, GameSubmissionResult, TimedActionResult } from "../../games/types";
 
 type Session = { id: string; game_id: string; session_type: string; opens_at: string; closes_at: string };
