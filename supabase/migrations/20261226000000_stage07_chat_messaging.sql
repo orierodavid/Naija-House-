@@ -64,6 +64,14 @@ using (
   exists (
     select 1 from public.chat_threads t
     where t.id=chat_messages.thread_id
+      and (
+        (t.thread_type='main_house' and coalesce(auth.jwt()->'app_metadata'->>'role','')='housemate')
+        or (t.thread_type='viewer' and coalesce(auth.jwt()->'app_metadata'->>'role','')='viewer')
+        or (t.thread_type='private' and exists (
+          select 1 from public.chat_thread_members m
+          where m.thread_id=t.id and m.user_id=auth.uid()
+        ))
+      )
   )
 );
 
