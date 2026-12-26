@@ -106,6 +106,18 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
+    if (!privateThreadId || audience !== "housemate" || !userId) return;
+    const channel = supabase.channel("stage07-disclosure-" + privateThreadId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_private_disclosure_notices", filter: "thread_id=eq." + privateThreadId }, () => {
+        void supabase.from("chat_private_disclosure_notices")
+          .select("notice_text,acknowledged_at").eq("thread_id", privateThreadId).maybeSingle()
+          .then(({ data }) => setDisclosureNotice(data || null));
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [audience, privateThreadId, supabase, userId]);
+
+  useEffect(() => {
     if (!threadId) return;
     const channel = supabase.channel("stage07-chat-" + threadId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "thread_id=eq." + threadId }, (payload: { new: Message }) => {
