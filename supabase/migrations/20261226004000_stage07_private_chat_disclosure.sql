@@ -181,6 +181,10 @@ begin
      and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='chat_shared_transcripts') then
     alter publication supabase_realtime add table public.chat_shared_transcripts;
   end if;
+  if exists(select 1 from pg_publication where pubname='supabase_realtime')
+     and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='chat_private_disclosure_notices') then
+    alter publication supabase_realtime add table public.chat_private_disclosure_notices;
+  end if;
 end
 $$;
 
