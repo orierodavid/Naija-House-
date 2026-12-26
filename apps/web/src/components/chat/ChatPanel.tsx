@@ -154,6 +154,23 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
                 return Array.from(byId.values()).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-60);
               });
             });
+          if (audience === "viewer" && seasonId) {
+            void supabase.from("chat_shared_transcripts")
+              .select("id,sender_label,body,original_created_at")
+              .eq("season_id", seasonId).order("original_created_at", { ascending: true }).limit(60)
+              .then(({ data }) => {
+                const recovered = (data || []).map((item: { id: string; sender_label: string; body: string; original_created_at: string }): Message => ({
+                  id: "shared-" + item.id, sender_user_id: null, message_kind: "system",
+                  body: "Shared private chat (" + item.sender_label + "): " + item.body,
+                  created_at: item.original_created_at,
+                }));
+                setMessages((current) => {
+                  const byId = new Map(current.map((message) => [message.id, message]));
+                  for (const message of recovered) byId.set(message.id, message);
+                  return Array.from(byId.values()).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-60);
+                });
+              });
+          }
         }
       });
     return () => { void supabase.removeChannel(channel); };
