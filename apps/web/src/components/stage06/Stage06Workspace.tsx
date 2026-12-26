@@ -219,6 +219,12 @@ export function Stage06Workspace({audience="housemate"}:{audience?:"housemate"|"
   return <main className="mx-auto max-w-xl space-y-5 p-4 pb-12">
     <header><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Gist House · Week {week}</p><h1 className="text-2xl font-bold">{isViewer?"House Kitchen":"Kitchen & Chores"}</h1><p className="text-sm text-neutral-600">Signed in as {user?.email||role||"member"} · {money(budgetRemaining)} food budget remaining</p></header>
     {notice&&<p role="status" className="rounded-xl bg-green-50 p-3 text-sm">{notice}</p>}
+    {!isViewer&&isHousemate&&weeklyState?.immunity_winner_user_id===user.id&&!weeklyState?.saved_housemate_user_id&&<section className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+      <h2 className="font-semibold">Use your immunity save</h2>
+      <p className="text-sm">Choose one other active housemate to save this week. This action can only be used once.</p>
+      <label className="block text-sm font-medium">Housemate to save<select className="mt-2 w-full rounded-lg border p-3" value={saveTarget} onChange={event=>setSaveTarget(event.target.value)}><option value="">Select a housemate</option>{activeHousemates.filter(person=>person.userId!==user.id).map(person=><option key={person.userId} value={person.userId}>{person.displayName}</option>)}</select></label>
+      <button type="button" disabled={!saveTarget} onClick={()=>void runAction(saveHousemate)} className="rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Confirm immunity save</button>
+    </section>}
     {!isViewer&&<section className="space-y-3">
       {cookWindow&&<CookSelectionPanel window={{seasonId,weekNumber:week,hohUserId:cookWindow.hoh_user_id,openedAt:cookWindow.opened_at,closesAt:cookWindow.closes_at,status:cookWindow.status,cookUserId:cookWindow.cook_user_id,assignedAt:cookWindow.assigned_at,failureReason:cookWindow.failure_reason}} viewerUserId={user.id} activeHousemates={activeHousemates} onChooseCook={chooseCook}/>}
       <RoleRoster assignments={assignments} warning={housemates.length<4?"Fewer than four active housemates: admin must decide role allocation.":null}/>
