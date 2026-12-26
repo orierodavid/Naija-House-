@@ -423,16 +423,10 @@ test("Stage 7 housemate and viewer chat is authenticated, persistent and private
   const { error: noticeError } = await adminClient.rpc("stage07_request_private_chat_disclosure", { p_thread_id: privateThread.id });
   if (noticeError) throw noticeError;
 
-  await housematePage.reload();
-  await housematePage.goto("/house-chat");
-  await housematePage.getByRole("button", { name: /Private E2E chat/ }).click();
   await expect(housematePage.getByText("Admin disclosure notice")).toBeVisible();
   await housematePage.getByRole("button", { name: "Acknowledge notice" }).click();
   await expect(housematePage.getByText(/You've acknowledged this notice/)).toBeVisible();
 
-  await secondPage.reload();
-  await secondPage.goto("/house-chat");
-  await secondPage.getByRole("button", { name: /Private E2E chat/ }).click();
   await expect(secondPage.getByText("Admin disclosure notice")).toBeVisible();
   await secondPage.getByRole("button", { name: "Acknowledge notice" }).click();
   await expect(secondPage.getByText(/You've acknowledged this notice/)).toBeVisible();
