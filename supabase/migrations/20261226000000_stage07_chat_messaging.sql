@@ -195,7 +195,30 @@ insert into public.chat_threads(season_id,thread_type)
 select id,'viewer' from public.seasons
 on conflict (season_id) where thread_type='viewer' do nothing;
 
-do $$
+-- New seasons receive their two shared threads immediately, before the first
+-- public house event or first chat message is produced.
+create or replace function private.stage07_create_season_chat_threads()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $
+begin
+  insert into public.chat_threads(season_id,thread_type)
+  values(new.id,'main_house')
+  on conflict (season_id) where thread_type='main_house' do nothing;
+  insert into public.chat_threads(season_id,thread_type)
+  values(new.id,'viewer')
+  on conflict (season_id) where thread_type='viewer' do nothing;
+  return new;
+end
+$;
+revoke all on function private.stage07_create_season_chat_threads() from public,anon,authenticated;
+create trigger stage07_create_chat_threads_after_season_insert
+after insert on public.seasons
+for each row execute function private.stage07_create_season_chat_threads();
+
+do $
 begin
   if exists(select 1 from pg_publication where pubname='supabase_realtime')
      and not exists(
