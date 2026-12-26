@@ -72,6 +72,29 @@ async function createWindowAndExpire(
   if (expireError) throw expireError;
 }
 
+test("housemate can start and submit a server-scored Speed Tap game", async ({ page }) => {
+  const db = serviceClient();
+  await signIn(page, housemate);
+  await page.goto("/games");
+  await expect(page.getByRole("heading", { name: "Today’s house game" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
+  await page.getByRole("button", { name: "Start game" }).click();
+  await expect(page.getByRole("button", { name: "TAP NOW" })).toBeVisible();
+  await page.getByRole("button", { name: "TAP NOW" }).click();
+  await expect(page.getByText(/Tap recorded at/)).toBeVisible();
+  await page.getByRole("button", { name: "Submit answers" }).click();
+  await expect(page.getByRole("heading", { name: "Game result" })).toBeVisible();
+  const { data: season } = await db.from("seasons").select("id").eq("name", "Local E2E Test Season").single();
+  const { data: session } = await db.from("game_sessions").select("id")
+    .eq("season_id", season!.id).eq("week_number", 1).eq("session_type", "hoh").single();
+  const { data: user } = await db.auth.admin.listUsers({ page: 1, perPage: 100 });
+  const userId = user.users.find((entry) => entry.email === housemate.email)!.id;
+  const { data: attempt } = await db.from("game_attempts").select("status,server_score")
+    .eq("session_id", session!.id).eq("user_id", userId).single();
+  expect(attempt?.status).toBe("submitted");
+  expect(Number.isInteger(attempt?.server_score)).toBe(true);
+});
+
 test("admin can access Stage 6 controls but not viewer judging", async ({ page }) => {
   await signIn(page, admin);
   await expect(page.getByRole("heading", { name: "Stage 6 admin controls" })).toBeVisible();
