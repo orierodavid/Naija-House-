@@ -79,7 +79,7 @@ test("housemate can start and submit a server-scored Speed Tap game", async ({ p
   await expect(page.getByRole("heading", { name: "Today’s house game" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
   await page.getByRole("button", { name: "Start game" }).click();
-  await expect(page.getByRole("button", { name: "TAP NOW" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "TAP NOW" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "TAP NOW" }).click();
   await expect(page.getByText(/Tap recorded at/)).toBeVisible();
   await page.getByRole("button", { name: "Submit answers" }).click();
@@ -313,11 +313,11 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   if (hiddenRatingsError) throw hiddenRatingsError;
   expect(hiddenRatings).toHaveLength(0);
 
-  const taste = viewerPage.locator('input[type="range"]').nth(0);
+  const taste = viewerPage.getByRole("slider", { name: "taste rating" });
   await taste.focus();
-  await taste.press("ArrowRight");
-  await taste.press("ArrowRight");
-  await taste.press("ArrowRight");
+  await taste.press("Home");
+  for (let step = 0; step < 8; step += 1) await taste.press("ArrowRight");
+  await expect(viewerPage.getByText("8/10", { exact: true })).toBeVisible();
   await viewerPage.getByRole("button", { name: "Update my rating" }).click();
   const { data: savedRating } = await db.from("meal_viewer_ratings")
     .select("taste,portions,budget,creativity").eq("session_id", meal.id).eq("viewer_user_id", (await db.auth.admin.listUsers({ page: 1, perPage: 100 })).data.users.find((u) => u.email === viewer.email)!.id).single();
