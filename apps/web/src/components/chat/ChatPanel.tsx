@@ -189,15 +189,16 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
     if (!threadId || !userId || !message || sending) return;
     setSending(true);
     setNotice("");
-    const { error } = await supabase.from("chat_messages").insert({
+    const { data: savedMessage, error } = await supabase.from("chat_messages").insert({
       thread_id: threadId, sender_user_id: userId, message_kind: "user", body: message,
-    });
+    }).select("id,sender_user_id,message_kind,body,created_at").single();
     if (error) setNotice(error.message);
     else {
       setBody("");
-      // Do not depend on a Realtime subscription winning the race with send.
-      // Re-read the persisted row so the sender sees it even on first subscribe.
-      await load();
+      // Use the persisted row returned by PostgREST immediately; Realtime and
+      // history recovery remain responsible for other participants/reconnects.
+      if (savedMessage) setMessages((current) => current.some((item) => item.id === savedMessage.id)
+        ? current : [...current, savedMessage as Message].slice(-60));
     }
     setSending(false);
   }
