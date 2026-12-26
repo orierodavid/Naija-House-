@@ -58,7 +58,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
       setThreadId(privateThread.id);
       const { data: privateSummary } = await supabase.from("chat_weekly_summaries").select("week_number,summary").eq("thread_id", privateThread.id).order("week_number", { ascending: false }).limit(1).maybeSingle();
       setWeeklySummary(privateSummary || null);
-      const { data: disclosure } = await supabase.from("chat_private_disclosure_notices").select("notice_text,acknowledged_at").eq("thread_id", privateThread.id).maybeSingle();
+      const { data: disclosure } = await supabase.from("chat_private_disclosure_notices").select("notice_text,acknowledged_at").eq("thread_id", privateThread.id).eq("participant_user_id", auth.user.id).maybeSingle();
       setDisclosureNotice(disclosure || null);
       const { data: privateRows, error: privateRowsError } = await supabase.from("chat_messages")
         .select("id,sender_user_id,message_kind,body,created_at").eq("thread_id", privateThread.id)
@@ -112,7 +112,7 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
     const channel = supabase.channel("stage07-disclosure-" + privateThreadId)
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_private_disclosure_notices", filter: "thread_id=eq." + privateThreadId }, () => {
         void supabase.from("chat_private_disclosure_notices")
-          .select("notice_text,acknowledged_at").eq("thread_id", privateThreadId).maybeSingle()
+          .select("notice_text,acknowledged_at").eq("thread_id", privateThreadId).eq("participant_user_id", userId).maybeSingle()
           .then(({ data }: { data: { notice_text: string; acknowledged_at: string | null } | null }) => setDisclosureNotice(data || null));
       })
       .subscribe();
