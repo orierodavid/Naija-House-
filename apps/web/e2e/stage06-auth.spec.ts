@@ -345,7 +345,7 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   expect(randomRole?.assignment_method).toBe("random");
   expect(randomRole?.housemate_user_id).toBe(randomized.cook_user_id);
 
-  const { error: evictError } = await db.from("housemates").update({ status: "evicted" })
+  const { error: evictError } = await db.from("housemates").update({ status: "evicted", evicted_week: 3 })
     .eq("season_id", season.id).eq("user_id", housemate4Id);
   if (evictError) throw evictError;
   await createWindowAndExpire(db, season.id, 3, housemate2Id);
