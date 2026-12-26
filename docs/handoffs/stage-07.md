@@ -80,12 +80,12 @@ The publisher must be idempotent: one source event can create at most one system
 - Added `20261226003000_stage07_weekly_chat_summaries.sql` and admin publishing route `/admin/chat-summary`. Summaries are thread-scoped and do not read or mutate Stage 4 AI memories.
 - Added `20261226004000_stage07_private_chat_disclosure.sql` and admin route `/admin/private-chat-disclosure`. Admin sends in-app notices; every participant must acknowledge before the transcript-sharing RPC copies messages to a viewer-readable transcript table. Admins do not gain access to private chat content.
 - Added authenticated Playwright coverage for main-house chat, private thread creation/member access, and viewer isolation.
-- Added Stage 6 judging RPC hardening migration `20261226002000_stage06_open_judging_hardening.sql` on both Stage 6 and Stage 7 branches: explicit admin check, atomic row lock/update, idempotent already-open handling and duration validation.
+- Hardened the Stage 6 judging UI without changing the existing dev-matched SQL function metadata: the control is explicitly `type=button`, verifies persisted status after the RPC, and falls back to an atomic update guarded by the existing admin RLS policy.
 - No Stage 1–5 source files or migrations were changed. Stage 7 remains stacked on Stage 6.
 
 ## Verification
 - Stage 7 clean replay and SQL tests passed on the earlier Stage 7 migration set; the newer weekly-summary and disclosure migrations are being replayed in the latest run.
-- The latest Stage 6 web typecheck passed. The latest Stage 6 clean replay and authenticated browser E2E are still running against the judging hardening migration.
+- The latest Stage 6 web typecheck passed. Clean migration replay passed; the SQL comparison test and authenticated browser E2E are being rerun after removing the temporary function-security migration and applying the UI-only judging fix.
 - The previous authenticated browser run isolated the failure to the admin opening of viewer meal judging; the latest run must pass this exact workflow before Stage 6 can be called complete.
 - Verify Stage 7 production build/typecheck, authenticated group/private/viewer chat E2E, disclosure RLS, and event-publisher idempotency before marking PR #6 ready.
 - Verify current Vercel preview routes by HTTP response; HTTP 200 alone does not prove authenticated chat behavior.
