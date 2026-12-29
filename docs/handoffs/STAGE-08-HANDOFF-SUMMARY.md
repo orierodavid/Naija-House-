@@ -65,6 +65,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 27. `20261230002600_stage08_voting_window_shift_audit_fix.sql` — records the original scheduled show time and the new time when a delayed voting opening requires a shift.
 28. `20261230002700_stage08_hold_suspicious_vote_bursts.sql` — groups all submissions in a suspicious IP/device/account burst, supports group review, and appends both balance and nominee-total reversals when a hold is voided.
 29. `20261230002800_stage08_vote_burst_admin_alert.sql` — creates one deduplicated admin alert for each suspicious burst, including the full review-group submission list.
+30. `20261230003000_stage08_burst_alert_aggregate_refresh.sql` — refreshes the alert details as all submissions in a burst are inserted, ensuring the alert contains the complete group.
 
 ## Edge Functions
 
