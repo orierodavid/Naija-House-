@@ -90,6 +90,7 @@ const { error: liveError } = await db.from("seasons").update({ phase: "live" }).
 if (liveError) throw liveError;
 
 // Ensure the first week's state exists, then let the real HOH trigger open the cook window.
+process.stdout.write("Seeding season week...\n");
 const { error: weekError } = await db.from("season_weeks").upsert(
   { season_id: season.id, week_number: 1 },
   { onConflict: "season_id,week_number" },
@@ -100,6 +101,7 @@ const { error: hohError } = await db.from("weekly_state").update({
 }).eq("season_id", season.id).eq("week_number", 1);
 if (hohError) throw hohError;
 
+process.stdout.write("Seeding Stage 6 settings...\n");
 const { error: settingsError } = await db.from("stage06_settings").upsert({
   season_id: season.id,
   weekly_food_budget_ngn: 50000,
@@ -155,11 +157,13 @@ const { data: speedTapGame, error: speedTapLookupError } = await db.from("game_c
   .order("slug", { ascending: true }).limit(1).single();
 if (speedTapLookupError) throw speedTapLookupError;
 if (speedTapGame.engine_key !== "speed-tap") throw new Error("Speed Tap E2E fixture resolved to a non-Speed Tap game.");
+process.stdout.write("Seeding Speed Tap game pool...\n");
 const { error: speedTapPoolError } = await db.from("season_game_pool").upsert(
   { season_id: season.id, game_id: speedTapGame.id },
   { onConflict: "season_id,game_id", ignoreDuplicates: true },
 );
 if (speedTapPoolError) throw speedTapPoolError;
+process.stdout.write("Seeding HOH game session...\n");
 const { error: hohSessionError } = await db.from("game_sessions").upsert({
   season_id: season.id,
   week_number: 1,
@@ -171,6 +175,7 @@ const { error: hohSessionError } = await db.from("game_sessions").upsert({
 }, { onConflict: "season_id,week_number,session_type" });
 if (hohSessionError) throw hohSessionError;
 
+process.stdout.write("Seeding weekly food budget...\n");
 const { error: budgetError } = await db.from("weekly_food_budgets").upsert({
   season_id: season.id,
   week_number: 1,
@@ -211,6 +216,7 @@ const { error: credError } = await db.from("house_cred_ledger").insert({
 });
 if (credError) throw credError;
 
+process.stdout.write("Seeding E2E pantry item...\n");
 const { data: pantryItem, error: pantryError } = await db.from("pantry_items").upsert({
   slug: "e2e-rice",
   name: "Test rice",
