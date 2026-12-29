@@ -86,7 +86,7 @@ export default function WatchPage() {
                     backgroundRepeat: "no-repeat",
                   }}
                 />
-                <div className="absolute left-4 top-4 rounded-full border border-red-300/50 bg-red-600/90 px-3 py-1 text-[10px] font-black tracking-widest text-white shadow-lg">HOUSE VIEW</div>
+                <div className="absolute left-4 top-4 flex h-8 w-[180px] items-center justify-center rounded-full border border-white/20 bg-[#07132f] px-3 text-[10px] font-black tracking-widest text-white shadow-lg">HOUSE VIEW · GUEST</div>
                 <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 bg-gradient-to-t from-[#06112a] via-[#06112a]/75 to-transparent px-4 pb-4 pt-14 sm:px-6 sm:pb-5">
                   <div><h2 className="text-xl font-black sm:text-2xl">{feed?.season?.name || "Gist House"}</h2><p className="mt-1 text-xs text-blue-100/80">{feed?.season ? "Week " + feed.season.current_week + " of " + feed.season.season_weeks + " · " + pretty(feed.season.phase) : "House view · Guest access"}</p></div>
                   <span className="rounded-lg border border-white/20 bg-black/45 px-3 py-2 text-xs font-semibold text-white">Viewing as guest</span>
