@@ -151,9 +151,16 @@ if (wagerResultError) throw wagerResultError;
 // Seed one live Speed Tap HOH session so the authenticated browser suite exercises
 // the actual server-timed game start, action and scoring endpoints.
 const { data: speedTapGame, error: speedTapLookupError } = await db.from("game_catalog")
-  .select("id").like("slug", "speed-tap-%").limit(1).single();
+  .select("id,slug,engine_key").eq("enabled", true).like("slug", "speed-tap-%")
+  .order("slug", { ascending: true }).limit(1).single();
 if (speedTapLookupError) throw speedTapLookupError;
-const { error: hohSessionError } = await db.from("game_sessions").insert({
+if (speedTapGame.engine_key !== "speed-tap") throw new Error("Speed Tap E2E fixture resolved to a non-Speed Tap game.");
+const { error: speedTapPoolError } = await db.from("season_game_pool").upsert(
+  { season_id: season.id, game_id: speedTapGame.id },
+  { onConflict: "season_id,game_id", ignoreDuplicates: true },
+);
+if (speedTapPoolError) throw speedTapPoolError;
+const { error: hohSessionError } = await db.from("game_sessions").upsert({
   season_id: season.id,
   week_number: 1,
   session_type: "hoh",
@@ -161,7 +168,7 @@ const { error: hohSessionError } = await db.from("game_sessions").insert({
   status: "open",
   opens_at: new Date(Date.now() - 60_000).toISOString(),
   closes_at: new Date(Date.now() + 10 * 60_000).toISOString(),
-});
+}, { onConflict: "season_id,week_number,session_type" });
 if (hohSessionError) throw hohSessionError;
 
 const { error: budgetError } = await db.from("weekly_food_budgets").upsert({
