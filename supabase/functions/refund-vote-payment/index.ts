@@ -11,9 +11,9 @@ Deno.serve(async(req:Request)=>{
  const {data:{user},error:ue}=await caller.auth.getUser();
  if(ue||!user||user.app_metadata?.role!=="admin") return new Response(JSON.stringify({error:"Admin only"}),{status:403,headers});
  const body=await req.json().catch(()=>null);
- if(!body?.payment_id||!Number.isInteger(body.amount_kobo)||!Number.isInteger(body.vote_units_to_reverse)||typeof body.reason!=="string") return new Response(JSON.stringify({error:"payment_id, amount_kobo, vote_units_to_reverse and reason are required"}),{status:400,headers});
+ if(!body?.payment_id||!Number.isInteger(body.amount_kobo)||!Number.isInteger(body.vote_units_to_reverse)||typeof body.reason!=="string"||!body.idempotency_key) return new Response(JSON.stringify({error:"payment_id, amount_kobo, vote_units_to_reverse, reason and idempotency_key are required"}),{status:400,headers});
  const {data:refundId,error:requestError}=await caller.rpc("stage08_create_vote_refund_request",{
-  p_payment_id:body.payment_id,p_amount_kobo:body.amount_kobo,p_vote_units_to_reverse:body.vote_units_to_reverse,p_reason:body.reason
+  p_payment_id:body.payment_id,p_amount_kobo:body.amount_kobo,p_vote_units_to_reverse:body.vote_units_to_reverse,p_reason:body.reason,p_idempotency_key:body.idempotency_key
  });
  if(requestError||!refundId) return new Response(JSON.stringify({error:requestError?.message??"Could not create refund request"}),{status:409,headers});
  const admin=createClient(url,service);
@@ -22,12 +22,14 @@ Deno.serve(async(req:Request)=>{
   admin.from("stage08_vote_payments").select("payment_reference").eq("id",body.payment_id).single()
  ]);
  if(re||pe) return new Response(JSON.stringify({error:"Refund record unavailable"}),{status:500,headers});
+ if(refund.status==="processed") return new Response(JSON.stringify({status:"processed",refund_id:refundId,refund_reference:refund.provider_refund_id}),{status:200,headers});
+ if(refund.provider_refund_id) return new Response(JSON.stringify({status:refund.status,refund_id:refundId,refund_reference:refund.provider_refund_id}),{status:200,headers});
  const refundReference="GHVR-"+refund.id.replaceAll("-","");
  const response=await fetch("https://api.paystack.co/refund",{method:"POST",headers:{"Authorization":\`Bearer \${secret}\`,"Content-Type":"application/json"},
   body:JSON.stringify({transaction:payment.payment_reference,amount:refund.amount_kobo,currency:"NGN",reference:refundReference,customer_note:refund.reason,merchant_note:"Gist House viewer vote refund"})});
  const result=await response.json().catch(()=>null);
  if(!response.ok||!result?.status){
-  await admin.from("stage08_vote_refunds").update({status:"failed",provider_payload:result??{error:"Paystack refund request failed"}}).eq("id",refundId).eq("status","requested");
+  await admin.rpc("stage08_mark_vote_refund_failed",{p_refund_id:refundId,p_payload:result??{error:"Paystack refund request failed"}});
   return new Response(JSON.stringify({error:result?.message??"Paystack refund request failed"}),{status:502,headers});
  }
  await admin.from("stage08_vote_refunds").update({provider_refund_id:refundReference,provider_payload:result.data??result}).eq("id",refundId).eq("status","requested");
