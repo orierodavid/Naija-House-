@@ -1,6 +1,7 @@
 name: Stage 6 authenticated browser E2E
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/web/**"
