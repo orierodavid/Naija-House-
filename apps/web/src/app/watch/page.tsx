@@ -58,7 +58,7 @@ export default function WatchPage() {
           <div className="flex items-center gap-2">
             <span className="hidden text-xs text-blue-100/60 sm:inline">{signedIn ? "Viewer account" : "Guest mode · read only"}</span>
             <Link href={signedIn ? "/login" : "/login"} className="rounded-lg border border-white/25 px-3 py-2 text-sm font-semibold">Sign in</Link>
-            <Link href={participateHref} className="rounded-lg bg-amber-400 px-3 py-2 text-sm font-extrabold text-[#111b38]">{signedIn ? "Participate" : "Sign up"}</Link>
+            <Link href="/signup" className="rounded-lg bg-amber-400 px-3 py-2 text-sm font-extrabold text-[#111b38]">Sign up</Link>
           </div>
         </div>
       </header>
@@ -87,7 +87,7 @@ export default function WatchPage() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#0a1937] px-4 py-3">
                 <p className="text-xs text-blue-100/55">Public house updates refresh automatically.</p>
-                <Link href={participateHref} className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold text-[#111b38]">{participateLabel}</Link>
+
               </div>
             </div>
 
@@ -118,8 +118,7 @@ export default function WatchPage() {
               <h2 className="font-extrabold">Chat · Vote · Info</h2>
               <p className="mt-2 text-sm leading-6 text-blue-100/60">You can see public updates as a guest. Participation features are reserved for registered viewers.</p>
               <div className="mt-4 grid grid-cols-3 gap-2">{["Chat","Vote","Info"].map(item=><div key={item} className="rounded-lg border border-white/10 bg-white/5 py-3 text-center text-xs font-bold">{item}<span className="mt-1 block text-[9px] text-amber-200/70">{signedIn?"Account":"Sign up"}</span></div>)}</div>
-              <Link href={participateHref} className="mt-4 block rounded-xl bg-gradient-to-b from-amber-300 to-orange-500 p-3 text-center text-sm font-extrabold text-[#1b173d]">{participateLabel}</Link>
-              {!signedIn&&<Link href="/login" className="mt-3 block text-center text-xs font-semibold text-amber-200 underline">Already registered? Sign in</Link>}
+
             </section>
             <div className="rounded-xl border border-dashed border-white/15 bg-white/[.03] p-5 text-center"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-100/35">Partner space</p><p className="mt-2 text-xs text-blue-100/45">Sponsor placements will appear here.</p></div>
           </aside>
