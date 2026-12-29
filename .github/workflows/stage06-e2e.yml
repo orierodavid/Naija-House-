@@ -1,0 +1,73 @@
+name: Stage 6 authenticated browser E2E
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "supabase/**"
+      - ".github/workflows/stage06-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  authenticated-browser:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+
+      - name: Start isolated local Supabase
+        working-directory: .
+        run: supabase start
+
+      - name: Replay migrations on clean local database
+        working-directory: .
+        run: supabase db reset --local --yes
+
+      - name: Export local Supabase keys to workflow environment
+        working-directory: .
+        shell: bash
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "CI=true"
+          } >> "$GITHUB_ENV"
+
+      - name: Install web and browser-test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build production web app
+        run: npm run build
+
+      - name: Create isolated admin, housemate and viewer accounts
+        run: node scripts/e2e/seed-local.mjs
+
+      - name: Run authenticated browser tests
+        run: npm run e2e
+
+      - name: Stop local Supabase
+        if: always()
+        working-directory: .
+        run: supabase stop --no-backup

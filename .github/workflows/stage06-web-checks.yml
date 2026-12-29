@@ -1,0 +1,54 @@
+name: Stage 6 web checks
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "packages/shared/**"
+      - ".github/workflows/stage06-web-checks.yml"
+permissions:
+  contents: read
+concurrency:
+  group: stage06-web-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Preserve generated lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage06-web-package-lock
+          path: apps/web/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Commit generated lockfile on Stage 6 branch
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$GITHUB_WORKSPACE" add apps/web/package-lock.json
+          if git -C "$GITHUB_WORKSPACE" diff --cached --quiet; then
+            echo "Lockfile is already committed."
+          else
+            git -C "$GITHUB_WORKSPACE" commit -m "build(deps): commit Stage 6 web lockfile"
+            git -C "$GITHUB_WORKSPACE" fetch origin "$GITHUB_REF_NAME"
+            git -C "$GITHUB_WORKSPACE" rebase "origin/$GITHUB_REF_NAME"
+            git -C "$GITHUB_WORKSPACE" push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+      - run: npm run typecheck
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
