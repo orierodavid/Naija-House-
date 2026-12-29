@@ -30,7 +30,7 @@ This implementation follows `01_Game_Bible.docx` and the user's Stage 8 decision
 - Ratings start at 50 on a 0–100 scale. Only the HOH's +1 or -1 normal-week move changes them; immunity weeks disable the move. Values are clamped to 0–100. The HOH RPC returns only a status string and never returns a rating.
 - Housemates and the HOH have no rating-table or rating-move read policy. Viewers receive snapshots only after the show publishes.
 - The finale ranks exactly five active finalists by viewer votes and crowns the top-ranked finalist. Any vote ties are resolved before publication.
-- The prize calculation is an auditable calculation only; no winner payout workflow exists in Stage 8.
+- The prize calculation uses the Game Bible's 5% starting share of season-wide paid vote revenue, net of refunds; admins can increase the share. It is an auditable calculation only; no winner payout workflow exists in Stage 8.
 
 ## Database migrations
 
@@ -58,6 +58,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 20. `20261230001900_stage08_dedicated_tiebreaker_game.sql` — initially reserves an enabled Stage 5 game for Stage 8 ties.
 21. `20261230002000_stage08_pack_reference_price_display.sql` — treats the single-vote price as a comparison reference, exposes per-vote pack cost to admins and enforces only the NGN 50 checkout floor.
 22. `20261230002100_stage08_reuse_stage5_tiebreaker_without_pool_consumption.sql` — reuses Stage 5's start-attempt RPC while preventing Stage 8 tiebreakers from consuming regular HOH/wager pool entries; permits any enabled Stage 5 game.
+23. `20261230002200_stage08_admin_prize_and_free_vote_settings.sql` — exposes the Game Bible 5% starting prize share and per-eviction free-vote allowance to admin settings; admins may increase the prize share but cannot reduce it below 5%.
 
 ## Edge Functions
 
@@ -75,7 +76,7 @@ Stage 8 reuses the existing Stage 5 `start-game` and `submit-game-attempt` Edge 
 - `hoh-rating-move` — housemate endpoint; database verifies current HOH and returns no rating.
 - `calculate-season-prize` — admin-only auditable calculation.
 
-The admin RPCs include `stage08_update_vote_settings`, `stage08_upsert_vote_pack` and `stage08_review_vote_hold`. The scheduled database function `stage08_process_due()` runs once per minute through pg_cron. It opens nominations and voting at their WAT schedule, finalizes due 60-second games, and attempts the show/finale only at the configured show time. Open holds or unresolved ties prevent publication.
+The admin RPCs include `stage08_update_vote_settings` (including `free_votes_per_eviction`, `free_votes_finale`, `prize_percent` and fraud thresholds), `stage08_upsert_vote_pack` and `stage08_review_vote_hold`. The scheduled database function `stage08_process_due()` runs once per minute through pg_cron. It opens nominations and voting at their WAT schedule, finalizes due 60-second games, and attempts the show/finale only at the configured show time. Open holds or unresolved ties prevent publication.
 
 ## Payment and pricing rules
 
