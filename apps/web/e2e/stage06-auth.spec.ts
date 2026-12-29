@@ -8,7 +8,7 @@ const wagerWinner = { email: "housemate-4@gist-house.test", password };
 const viewer = { email: "viewer@gist-house.test", password };
 const viewer2 = { email: "viewer-2@gist-house.test", password };
 
-async function signIn(page: Page, account: { email: string; password: string }) {
+async function signIn(page: Page, account: { email: string; password: string }, destination = "/chores") {
   await page.goto("/login");
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password").fill(account.password);
@@ -297,7 +297,7 @@ test("complete HOH, wager role, chores, cooking, budget, pantry and timed viewer
   expect(openedMeal.status).toBe("judging");
   await expect(adminPage.getByText(/Judging closes at/)).toBeVisible();
 
-  await signIn(viewerPage, viewer);
+  await signIn(viewerPage, viewer, "/meals");
   await viewerPage.goto("/meals");
   await expect(viewerPage.getByRole("heading", { name: "House Kitchen" })).toBeVisible();
   await expect(viewerPage.getByRole("heading", { name: "Judge this meal" })).toBeVisible();
