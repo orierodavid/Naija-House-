@@ -25,7 +25,7 @@ async function findRefund(db:ReturnType<typeof createClient>,data:any){
 }
 async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,event:any,secret:string,sourceHash:string):Promise<boolean>{
  const data=event?.data??{};
- await db.from("stage08_paystack_webhook_inbox").update({status:"processing",last_error:null}).eq("id",inboxId);
+ await db.from("stage08_paystack_webhook_inbox").update({status:"processing",last_error:null}).eq("id",inboxId).neq("status","processed");
  try{
   if(event.event==="charge.success"){
    const reference=String(data.reference??"");
@@ -70,7 +70,7 @@ async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,ev
   await db.from("stage08_paystack_webhook_inbox").update({status:"processed",processed_at:new Date().toISOString(),last_error:null}).eq("id",inboxId);
   return true;
  }catch(e){
-  await db.from("stage08_paystack_webhook_inbox").update({status:"failed",last_error:String(e).slice(0,1000)}).eq("id",inboxId);
+  await db.from("stage08_paystack_webhook_inbox").update({status:"failed",last_error:String(e).slice(0,1000)}).eq("id",inboxId).neq("status","processed");
   return false;
  }
 }
