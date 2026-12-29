@@ -305,7 +305,7 @@ select is(public.stage08_review_vote_hold_group((select review_group_id from pub
 reset role;
 select is((select count(*)::integer from public.stage08_vote_review_holds where round_id in ('91000000-0000-4000-8000-000000000005','91000000-0000-4000-8000-000000000006') and status='voided'),2,'all burst holds across rounds are closed as voided');
 select is((select sum(vote_delta)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000005' and user_id='10000000-0000-4000-8000-000000000006'),5,'voiding prior burst submission restores first viewer balance');
-select is((select sum(vote_delta)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000005' and user_id='10000000-0000-4000-8000-000000000007'),5,'voiding current burst submission restores second viewer balance');
+select is((select sum(vote_delta)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000006' and user_id='10000000-0000-4000-8000-000000000007'),5,'voiding current burst submission restores second viewer balance');
 select is((select coalesce(sum(candidate_vote_delta),0)::integer from public.stage08_vote_ledger where round_id in ('91000000-0000-4000-8000-000000000005','91000000-0000-4000-8000-000000000006')),0,'voided burst votes are removed from nominee totals by append-only reversals');
 select is((select count(*)::integer from public.stage08_vote_ledger where round_id in ('91000000-0000-4000-8000-000000000005','91000000-0000-4000-8000-000000000006') and entry_type='refund_reversal'),2,'voiding burst appends one reversal for each original cast');
 
