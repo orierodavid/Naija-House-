@@ -80,7 +80,7 @@ export default function WatchPage() {
                   aria-label="Gist House living room from the supplied 3D viewer design"
                   className="absolute inset-0"
                   style={{
-                    backgroundImage: "url('https://raw.githubusercontent.com/orierodavid/Naija-House-/main/WhatsApp%20Image%202026-12-26%20at%2022.31.22.jpeg')",
+                    backgroundImage: "url('/images/gist-house-viewer-reference.jpeg')",
                     backgroundSize: "174% auto",
                     backgroundPosition: "left 22%",
                     backgroundRepeat: "no-repeat",
