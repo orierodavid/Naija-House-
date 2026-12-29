@@ -20,15 +20,24 @@ Deno.serve(async(req:Request)=>{
  if(error||!payment) return new Response(JSON.stringify({error:error?.message??"Could not create payment"}),{status:409,headers});
  if(payment.status==="paid") return new Response(JSON.stringify({status:"paid",payment_reference:payment.payment_reference}),{status:200,headers});
  if(payment.authorization_url) return new Response(JSON.stringify({status:payment.status,authorization_url:payment.authorization_url,payment_reference:payment.payment_reference}),{status:200,headers});
+ const {data:claim,error:claimError}=await admin.rpc("stage08_claim_vote_payment_initialization",{p_payment_id:payment.id});
+ if(claimError||!claim) return new Response(JSON.stringify({error:claimError?.message??"Could not claim payment initialization"}),{status:503,headers});
+ if(!claim.claimed){
+  if(claim.authorization_url) return new Response(JSON.stringify({status:claim.status,authorization_url:claim.authorization_url,payment_reference:payment.payment_reference}),{status:200,headers});
+  if(claim.status==="paid") return new Response(JSON.stringify({status:"paid",payment_reference:payment.payment_reference}),{status:200,headers});
+  return new Response(JSON.stringify({status:claim.status??"initializing",payment_reference:payment.payment_reference,message:"Checkout initialization is already in progress. Retry with the same idempotency key shortly."}),{status:202,headers});
+ }
  const callback=Deno.env.get("PAYSTACK_VOTE_CALLBACK_URL");
  const payload:Record<string,unknown>={email:user.email,amount:Number(payment.amount_kobo),currency:"NGN",reference:payment.payment_reference,
-  channels:Number(payment.amount_kobo)<10000?["card","ussd","qr","payattitude"]:["card","bank","bank_transfer","ussd","qr","payattitude"],
+  channels:Number(payment.amount_kobo)<10000?["card","bank","ussd","qr","payattitude"]:["card","bank","bank_transfer","ussd","qr","payattitude"],
   metadata:{payment_id:payment.id,round_id:payment.round_id,user_id:user.id}};
  if(callback) payload.callback_url=callback;
  const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":\`Bearer \${secret}\`,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  const result=await response.json().catch(()=>null);
- if(!response.ok||!result?.status||!result?.data?.authorization_url||result.data.reference!==payment.payment_reference)
+ if(!response.ok||!result?.status||!result?.data?.authorization_url||result.data.reference!==payment.payment_reference){
+  await admin.rpc("stage08_release_vote_payment_initialization",{p_payment_id:payment.id});
   return new Response(JSON.stringify({error:result?.message??"Paystack initialization failed"}),{status:502,headers});
+ }
  const {error:saveError}=await admin.rpc("stage08_set_vote_payment_authorization",{p_payment_id:payment.id,p_authorization_url:result.data.authorization_url});
  if(saveError) return new Response(JSON.stringify({error:"Checkout was initialized but could not be persisted; retry with the same idempotency key"}),{status:503,headers});
  return new Response(JSON.stringify({status:"pending",authorization_url:result.data.authorization_url,payment_reference:payment.payment_reference}),{status:200,headers});
