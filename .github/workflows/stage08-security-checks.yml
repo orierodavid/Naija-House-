@@ -1,6 +1,7 @@
 name: Stage 8 security checks
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [develop, main]
     paths:
@@ -10,7 +11,9 @@ on:
       - "docs/handoffs/STAGE-08-HANDOFF-SUMMARY.md"
       - ".github/workflows/stage08-security-checks.yml"
   push:
-    branches: [stage-08-nominations-voting]
+    branches:
+      - stage-08-nominations-voting
+      - stage-08-nominations-voting-release
     paths:
       - "supabase/migrations/**"
       - "supabase/functions/**"
