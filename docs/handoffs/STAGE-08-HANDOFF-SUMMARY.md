@@ -55,7 +55,9 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 17. `20261230001600_stage08_refund_vote_unit_consistency.sql` — requires matching paid vote-unit reversal for refunds while voting is open.
 18. `20261230001700_stage08_single_pending_refund_per_payment.sql` — serializes refunds per payment so Paystack's pending webhook can be matched safely.
 19. `20261230001800_stage08_admin_nominee_publication_guard.sql` — prevents nominee changes after results are published.
-20. `20261230001900_stage08_dedicated_tiebreaker_game.sql` — reserves a Stage 5 game outside the HOH/wager pool for 60-second Stage 8 ties.
+20. `20261230001900_stage08_dedicated_tiebreaker_game.sql` — initially reserves an enabled Stage 5 game for Stage 8 ties.
+21. `20261230002000_stage08_pack_reference_price_display.sql` — treats the single-vote price as a comparison reference, exposes per-vote pack cost to admins and enforces only the NGN 50 checkout floor.
+22. `20261230002100_stage08_reuse_stage5_tiebreaker_without_pool_consumption.sql` — reuses Stage 5's start-attempt RPC while preventing Stage 8 tiebreakers from consuming regular HOH/wager pool entries; permits any enabled Stage 5 game.
 
 ## Edge Functions
 
@@ -69,7 +71,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 - `get-vote-receipt` — owner/admin receipt retrieval.
 - `resolve-stage08-tiebreaker` — admin-only reasoned decision among candidates still tied after the 60-second game.
 
-Stage 8 reuses the existing Stage 5 `start-game` and `submit-game-attempt` Edge Functions for tied nominees/finalists. The database restricts attempts to the candidate list and the Stage 8 scheduler finalizes the session after 60 seconds. A dedicated enabled game outside the season HOH/wager pool is required so tie sessions do not consume the season game pool.
+Stage 8 reuses the existing Stage 5 `start-game` and `submit-game-attempt` Edge Functions for tied nominees/finalists. The database restricts attempts to the candidate list and the Stage 8 scheduler finalizes the session after 60 seconds. Any enabled Stage 5 game can be used. Stage 8 extends the existing Stage 5 start-attempt RPC additively so Stage 8 tiebreaker sessions do not consume regular HOH/wager pool entries.
 - `hoh-rating-move` — housemate endpoint; database verifies current HOH and returns no rating.
 - `calculate-season-prize` — admin-only auditable calculation.
 
@@ -78,7 +80,7 @@ The admin RPCs include `stage08_update_vote_settings`, `stage08_upsert_vote_pack
 ## Payment and pricing rules
 
 - The existing `seasons.vote_price` is the single reference price. Its Stage 8 default is NGN 50 per vote; Stage 8 settings stay synchronized with it.
-- Each admin-created pack has a vote quantity and NGN price. The pack must be priced at least at the configured reference price multiplied by its vote quantity.
+- Each admin-created pack has a vote quantity and NGN price. Admin independently sets each pack's total NGN price and vote quantity. The admin pack view displays both the pack's effective price per vote and the reference price per vote; discounted packs are allowed. Each checkout total must still be at least NGN 50.
 - No real packs or real prices are seeded. Staging packs must be clearly labelled TEST ONLY and have `test_only=true`.
 - Payment amounts are computed server-side and sent to Paystack in kobo.
 - Checkout is protected by user/idempotency key and unique payment reference. Successful webhook replay cannot credit twice.
