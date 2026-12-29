@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
@@ -7,7 +7,7 @@ export default function AdvertisingPaymentReturn(){
  const params=useSearchParams();const reference=params.get("reference")??params.get("trxref")??"";
  const [status,setStatus]=useState<"loading"|"pending"|"success"|"failed">("loading");
  const [message,setMessage]=useState("Checking the payment confirmation…");
- async function check(){
+ const check=useCallback(async()=>{
   if(!reference){setStatus("failed");setMessage("No payment reference was returned.");return;}
   const {data,error}=await createClient().from("ad_payments").select("status").eq("reference",reference).maybeSingle();
   if(error){setStatus("pending");setMessage("Payment received by checkout. Waiting for the secure confirmation from Paystack.");return;}
