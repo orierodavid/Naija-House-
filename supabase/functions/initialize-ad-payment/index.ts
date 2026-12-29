@@ -1,0 +1,35 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+const cors = { "Access-Control-Allow-Origin": Deno.env.get("APP_ORIGIN") ?? "https://naija-house-eight.vercel.app", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
+  if (!secret) return json({ error: "Payments are not configured yet." }, 503);
+  const auth = req.headers.get("Authorization");
+  if (!auth) return json({ error: "Authentication required." }, 401);
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const { data: { user }, error: authError } = await userClient.auth.getUser();
+  if (authError || !user?.email) return json({ error: "A signed-in account with an email is required." }, 401);
+  let body: { booking_id?: string };
+  try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
+  if (!body.booking_id || !/^[0-9a-f-]{36}$/i.test(body.booking_id)) return json({ error: "Valid booking_id is required." }, 400);
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: booking, error: bookingError } = await admin.from("ad_bookings").select("id,advertiser_user_id,status,payment_status,total_price_ngn,campaign_name").eq("id", body.booking_id).eq("advertiser_user_id", user.id).single();
+  if (bookingError || !booking) return json({ error: "Booking not found." }, 404);
+  if (booking.status !== "approved") return json({ error: "The booking must be approved before payment." }, 409);
+  if (booking.payment_status === "paid") return json({ error: "This booking is already paid." }, 409);
+  const amountKobo = Math.round(Number(booking.total_price_ngn) * 100);
+  if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) return json({ error: "The booking has no valid configured price." }, 409);
+  const reference = `gistad-${crypto.randomUUID()}`;
+  const callback = Deno.env.get("PAYSTACK_CALLBACK_URL");
+  const payload = { email: user.email, amount: amountKobo, currency: "NGN", reference, ...(callback ? { callback_url: callback } : {}), metadata: { booking_id: booking.id, advertiser_user_id: user.id, campaign_name: booking.campaign_name } };
+  const response = await fetch("https://api.paystack.co/transaction/initialize", { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.status || !result?.data?.authorization_url) return json({ error: "Paystack could not initialize this payment." }, 502);
+  const { error: insertError } = await admin.from("ad_payments").insert({ booking_id: booking.id, advertiser_user_id: user.id, reference, amount_kobo: amountKobo, authorization_url: result.data.authorization_url });
+  if (insertError) return json({ error: "Could not save the payment attempt." }, 500);
+  await admin.from("ad_bookings").update({ payment_status: "pending", payment_reference: reference }).eq("id", booking.id);
+  return json({ authorization_url: result.data.authorization_url, reference });
+});
