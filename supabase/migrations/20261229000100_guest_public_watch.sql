@@ -4,7 +4,7 @@ create or replace function public.get_public_house_feed()
 returns jsonb
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   with current_season as (
@@ -87,3 +87,35 @@ update auth.users
 set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
   || jsonb_build_object('role', 'viewer')
 where not (coalesce(raw_app_meta_data, '{}'::jsonb) ? 'role');
+
+
+-- Anonymous access is column-scoped and row-scoped. Guests cannot query
+-- account IDs, weekly_state, private housemate events or other season data.
+create policy seasons_guest_public_read
+  on public.seasons for select to anon
+  using (phase in ('live','finale'));
+
+create policy housemates_guest_public_read
+  on public.housemates for select to anon
+  using (exists (
+    select 1 from public.seasons s
+    where s.id = housemates.season_id and s.phase in ('live','finale')
+  ));
+
+create policy house_events_guest_public_read
+  on public.house_events for select to anon
+  using (
+    visibility in ('everyone','viewers')
+    and exists (
+      select 1 from public.seasons s
+      where s.id = house_events.season_id and s.phase in ('live','finale')
+    )
+  );
+
+revoke select on public.seasons, public.housemates, public.house_events from anon;
+grant select (id,name,phase,current_week,season_weeks,created_at)
+  on public.seasons to anon;
+grant select (season_id,character_id,status)
+  on public.housemates to anon;
+grant select (season_id,event_type,week_number,actor_label,payload,created_at,visibility)
+  on public.house_events to anon;
