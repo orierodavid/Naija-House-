@@ -71,16 +71,25 @@ export default function WatchPage() {
           <section id="live" className="min-w-0 space-y-5">
             <div className="overflow-hidden rounded-2xl border border-amber-300/25 bg-[#0e2148] shadow-2xl">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-                <div><p className="text-xs font-black tracking-[.18em] text-amber-300">GIST HOUSE BROADCAST</p><p className="mt-1 text-sm text-blue-100/65">{feed?.season?.name || "The Gist House"}</p></div>
-                <span className="rounded-full border border-red-400/40 bg-red-500/15 px-3 py-1 text-[10px] font-black tracking-widest text-red-200">● PUBLIC FEED</span>
+                <div><p className="text-xs font-black tracking-[.18em] text-amber-300">GIST HOUSE · VIEWER EXPERIENCE</p><p className="mt-1 text-sm text-blue-100/65">{feed?.season?.name || "The Gist House"}</p></div>
+                <span className="rounded-full border border-red-400/40 bg-red-500/15 px-3 py-1 text-[10px] font-black tracking-widest text-red-200">● GUEST VIEW</span>
               </div>
-              <div className="relative grid min-h-[300px] place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_100%,rgba(234,158,62,.30),transparent_45%),linear-gradient(135deg,#163a62,#0b1b3d_65%,#07132f)] p-8 text-center sm:min-h-[390px]">
-                <div className="absolute inset-0 opacity-20" style={{backgroundImage:"linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px)",backgroundSize:"42px 42px"}} />
-                <div className="relative max-w-lg">
-                  <div className="mx-auto grid h-20 w-20 place-items-center rounded-2xl border border-amber-200/40 bg-amber-300/10 text-5xl text-amber-200">⌂</div>
-                  <h2 className="mt-5 text-2xl font-black sm:text-3xl">{feed?.season?.name || "Welcome to Gist House"}</h2>
-                  <p className="mt-2 text-sm leading-6 text-blue-100/70">{feed?.season ? `Week ${feed.season.current_week} of ${feed.season.season_weeks} · ${pretty(feed.season.phase)}` : "Public house coverage will appear here when a season is live."}</p>
-                  <p className="mt-4 inline-flex rounded-full border border-white/15 bg-black/20 px-3 py-2 text-xs text-blue-100/70">Guest access · Public information only</p>
+              <div className="relative aspect-[16/9] min-h-[300px] overflow-hidden bg-[#07132f] sm:min-h-[390px]">
+                <div
+                  role="img"
+                  aria-label="Gist House living room from the supplied 3D viewer design"
+                  className="absolute inset-0"
+                  style={{
+                    backgroundImage: "url('https://raw.githubusercontent.com/orierodavid/Naija-House-/main/WhatsApp%20Image%202026-12-26%20at%2022.31.22.jpeg')",
+                    backgroundSize: "174% 196%",
+                    backgroundPosition: "left 22%",
+                    backgroundRepeat: "no-repeat",
+                  }}
+                />
+                <div className="absolute left-4 top-4 rounded-full border border-red-300/50 bg-red-600/90 px-3 py-1 text-[10px] font-black tracking-widest text-white shadow-lg">HOUSE VIEW</div>
+                <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 bg-gradient-to-t from-[#06112a] via-[#06112a]/75 to-transparent px-4 pb-4 pt-14 sm:px-6 sm:pb-5">
+                  <div><h2 className="text-xl font-black sm:text-2xl">{feed?.season?.name || "Gist House"}</h2><p className="mt-1 text-xs text-blue-100/80">{feed?.season ? "Week " + feed.season.current_week + " of " + feed.season.season_weeks + " · " + pretty(feed.season.phase) : "House view · Guest access"}</p></div>
+                  <span className="rounded-lg border border-white/20 bg-black/45 px-3 py-2 text-xs font-semibold text-white">Viewing as guest</span>
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#0a1937] px-4 py-3">
