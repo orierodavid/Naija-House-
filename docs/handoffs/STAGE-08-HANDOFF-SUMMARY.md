@@ -88,18 +88,16 @@ The admin RPCs include `stage08_update_vote_settings`, `stage08_upsert_vote_pack
 - The receipt reports reference, original amount, refunded amount, original votes credited, votes reversed, currency, status and paid timestamp. Only one refund may be pending per payment at a time. If Paystack marks a refund `needs-attention`, the admin retry endpoint sends the customer's bank details directly to Paystack; Gist House does not persist them.
 - `live_payments_enabled` is locked false. The Edge Functions require `sk_test_` and the webhook requires a TEST webhook signing secret. No live key can be used by this implementation.
 
-### Paystack minimums — David decision
+### Paystack minimum — David confirmation
 
-Paystack's official documentation does not specify a single universal minimum for every standard transaction/channel. Its Pay with Transfers documentation specifies a NGN 100 minimum for that channel; the NGN 50 recommendation also appears in the recurring-payment/tokenization context, not as a universal minimum for all standard charges.
+Paystack's current official Supported Currencies documentation lists Nigeria's general transaction minimum as **NGN 50 (5,000 kobo)**. API amounts are sent in the currency's lowest unit, so NGN 50 is sent as 5,000. This is the general transaction minimum; the current Payment Channels guide does not establish a separate NGN 100 minimum for Pay with Transfers. The implementation therefore allows a single-vote pack at NGN 50 and offers the supported Nigeria channels configured for the merchant: card, bank, bank transfer, USSD and QR. Actual channel availability remains subject to the merchant's Paystack account and channel eligibility.
 
-The implementation uses NGN 50 as the confirmed **price per vote**. For checkouts below NGN 100, the initializer omits the `bank_transfer` channel to avoid the documented transfer-channel minimum. For checkouts of NGN 100 or more, it includes bank transfer.
-
-**David to confirm:** Is it acceptable to disable bank transfer for a one-vote NGN 50 checkout, while allowing card/other supported channels, or should the minimum checkout be NGN 100 regardless of channel?
+**David to confirm:** Should a single-vote pack be purchasable at exactly NGN 50 (the documented Paystack minimum), or should the admin enforce a higher minimum checkout for business reasons? Default implementation: allow NGN 50.
 
 Official references:
-- Paystack Transaction API: https://paystack.com/docs/api/transaction/
+- Paystack Supported Currencies and transaction minimums: https://paystack.com/docs/v2/api/supported-currencies/
 - Paystack payment channels: https://paystack.com/docs/payments/payment-channels/
-- Paystack recurring charges: https://paystack.com/docs/payments/recurring-charges/
+- Paystack refunds: https://paystack.com/docs/api/refund/
 
 ## Fraud controls and pending thresholds
 
