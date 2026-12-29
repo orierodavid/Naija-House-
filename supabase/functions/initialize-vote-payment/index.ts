@@ -21,7 +21,9 @@ Deno.serve(async(req:Request)=>{
  if(payment.status==="paid") return new Response(JSON.stringify({status:"paid",payment_reference:payment.payment_reference}),{status:200,headers});
  if(payment.authorization_url) return new Response(JSON.stringify({status:payment.status,authorization_url:payment.authorization_url,payment_reference:payment.payment_reference}),{status:200,headers});
  const callback=Deno.env.get("PAYSTACK_VOTE_CALLBACK_URL");
- const payload:Record<string,unknown>={email:user.email,amount:Number(payment.amount_kobo),currency:"NGN",reference:payment.payment_reference,metadata:{payment_id:payment.id,round_id:payment.round_id,user_id:user.id}};
+ const payload:Record<string,unknown>={email:user.email,amount:Number(payment.amount_kobo),currency:"NGN",reference:payment.payment_reference,
+  channels:Number(payment.amount_kobo)<10000?["card","ussd","qr","payattitude"]:["card","bank","bank_transfer","ussd","qr","payattitude"],
+  metadata:{payment_id:payment.id,round_id:payment.round_id,user_id:user.id}};
  if(callback) payload.callback_url=callback;
  const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":\`Bearer \${secret}\`,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  const result=await response.json().catch(()=>null);
