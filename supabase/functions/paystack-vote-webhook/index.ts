@@ -44,7 +44,7 @@ async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,ev
  try{
   if(event.event==="charge.success"){
    const reference=String(data.reference??"");
-   const verify=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{headers:{"Authorization":\`Bearer \${secret}\`}});
+   const verify=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{headers:{"Authorization":"Bearer "+secret}});
    const result=await verify.json().catch(()=>null);
    if(!verify.ok||!result?.status||result?.data?.status!=="success"){
     await db.rpc("stage08_record_webhook_security_event",{p_event_type:"verification_failed",p_source_hash:sourceHash,p_reference:reference});
