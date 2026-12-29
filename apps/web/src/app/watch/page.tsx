@@ -44,8 +44,6 @@ export default function WatchPage() {
     return () => window.clearInterval(timer);
   }, [load]);
 
-  const participateHref = signedIn ? "/meals" : "/signup";
-  const participateLabel = signedIn ? "Open viewer activities" : "Create account to participate";
 
   return (
     <main className="min-h-screen bg-[#07132f] text-white">
