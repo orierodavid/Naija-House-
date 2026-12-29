@@ -28,7 +28,7 @@ Deno.serve(async(req:Request)=>{
  // Persist the deterministic provider reference before calling Paystack to avoid a webhook race.
  const {error:referenceError}=await admin.from("stage08_vote_refunds").update({provider_refund_id:refundReference}).eq("id",refundId).eq("status","requested");
  if(referenceError) return new Response(JSON.stringify({error:"Could not persist refund reference"}),{status:503,headers});
- const response=await fetch("https://api.paystack.co/refund",{method:"POST",headers:{"Authorization":\`Bearer \${secret}\`,"Content-Type":"application/json"},
+ const response=await fetch("https://api.paystack.co/refund",{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
   body:JSON.stringify({transaction:payment.payment_reference,amount:refund.amount_kobo,currency:"NGN",reference:refundReference,customer_note:refund.reason,merchant_note:"Gist House viewer vote refund"})});
  const result=await response.json().catch(()=>null);
  if(!response.ok||!result?.status){
