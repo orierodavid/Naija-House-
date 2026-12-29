@@ -51,6 +51,11 @@ where season_id='30000000-0000-4000-8000-000000000001' and week_number in (2,3,4
 update public.weekly_state set saved_housemate_user_id='10000000-0000-4000-8000-000000000002',
  immunity_winner_user_id='10000000-0000-4000-8000-000000000001'
 where season_id='30000000-0000-4000-8000-000000000001' and week_number=6;
+-- Match production setup: an admin explicitly initializes the season-wide Stage 5 game pool before going live.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
+select is(public.stage05_initialize_game_pool('30000000-0000-4000-8000-000000000001'),18,'admin initializes the required 18-game season pool before launch');
+reset role;
 update public.seasons set phase='live' where id='30000000-0000-4000-8000-000000000001';
 
 select is((select vote_price from public.seasons where id='30000000-0000-4000-8000-000000000001'),50::numeric,'season reference vote price defaults to NGN 50');
