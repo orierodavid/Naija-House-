@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(59);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -65,49 +65,48 @@ select is(pg_get_function_result('public.stage08_apply_hoh_rating_move(uuid,smal
 select is((select count(*)::integer from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and rating=50),5,'all five fixture housemates start at rating 50');
 
 select set_config('request.jwt.claim.role','service_role',true);
-select public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',2) as nomination_round_id \gset
+select public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',2);
 update public.stage08_nomination_rounds set opens_at=clock_timestamp()-interval '5 minutes',closes_at=clock_timestamp()+interval '10 minutes'
-where id=:'nomination_round_id';
+where season_id='30000000-0000-4000-8000-000000000001' and week_number=2;
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
-select lives_ok($$select public.stage08_submit_nomination(:'nomination_round_id','10000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004')$$,'housemate submits first private 2+1 nomination ballot');
+select lives_ok(format('select public.stage08_submit_nomination(%L,%L,%L)',(select id::text from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2),'10000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004'),'housemate submits first private 2+1 nomination ballot');
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
-select lives_ok($$select public.stage08_submit_nomination(:'nomination_round_id','10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000005')$$,'second housemate submits a private ballot');
+select lives_ok(format('select public.stage08_submit_nomination(%L,%L,%L)',(select id::text from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2),'10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000005'),'second housemate submits a private ballot');
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
-select lives_ok($$select public.stage08_submit_nomination(:'nomination_round_id','10000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000002')$$,'third housemate submits a private ballot');
+select lives_ok(format('select public.stage08_submit_nomination(%L,%L,%L)',(select id::text from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2),'10000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000002'),'third housemate submits a private ballot');
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
-select lives_ok($$select public.stage08_submit_nomination(:'nomination_round_id','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003')$$,'fourth housemate submits a private ballot');
+select lives_ok(format('select public.stage08_submit_nomination(%L,%L,%L)',(select id::text from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2),'10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003'),'fourth housemate submits a private ballot');
 reset role;
 
 select set_config('request.jwt.claim.role','service_role',true);
-update public.stage08_nomination_rounds set closes_at=clock_timestamp()-interval '1 second' where id=:'nomination_round_id';
-select is(public.stage08_finalize_nominations(:'nomination_round_id')->>'status','tiebreaker_pending','tie for final nomination slot opens the 60-second game');
-select id as nomination_tie_id,session_id as nomination_tie_session from public.stage08_tiebreakers
-where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination' \gset
-update public.game_sessions set opens_at=clock_timestamp()-interval '2 minutes',closes_at=clock_timestamp()-interval '1 second' where id=:'nomination_tie_session';
+update public.stage08_nomination_rounds set closes_at=clock_timestamp()-interval '1 second' where id=(select id from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2);
+select is(public.stage08_finalize_nominations((select id from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2))->>'status','tiebreaker_pending','tie for final nomination slot opens the 60-second game');
+
+update public.game_sessions set opens_at=clock_timestamp()-interval '2 minutes',closes_at=clock_timestamp()-interval '1 second' where id=(select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination');
 insert into public.game_attempts(session_id,season_id,user_id,started_at,deadline_at,submitted_at,elapsed_ms,server_score,status)
 values
- (:'nomination_tie_session','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,30,'submitted'),
- (:'nomination_tie_session','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,20,'submitted'),
- (:'nomination_tie_session','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted'),
- (:'nomination_tie_session','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
-select is(public.stage08_finalize_tiebreaker(:'nomination_tie_id')->>'status','admin_decision_required','a tie after the nomination tiebreaker blocks finalization');
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination'),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,30,'submitted'),
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination'),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,20,'submitted'),
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination'),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted'),
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination'),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
+select is(public.stage08_finalize_tiebreaker((select id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination'))->>'status','admin_decision_required','a tie after the nomination tiebreaker blocks finalization');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
-select throws_ok($$select public.stage08_resolve_tiebreaker_admin(:'nomination_tie_id','10000000-0000-4000-8000-000000000001','HOH cannot be selected')$$,'P0001',null,'admin cannot choose outside the tied candidate set');
-select lives_ok($$select public.stage08_resolve_tiebreaker_admin(:'nomination_tie_id','10000000-0000-4000-8000-000000000004','Resolved after the 60-second nomination tiebreaker')$$,'admin resolves only among tied nominees with a reason');
+select throws_ok(format('select public.stage08_resolve_tiebreaker_admin(%L,%L,%L)',(select id::text from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination'),'10000000-0000-4000-8000-000000000001','HOH cannot be selected'),'P0001',null,'admin cannot choose outside the tied candidate set');
+select lives_ok(format('select public.stage08_resolve_tiebreaker_admin(%L,%L,%L)',(select id::text from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=2 and tie_kind='nomination'),'10000000-0000-4000-8000-000000000004','Resolved after the 60-second nomination tiebreaker'),'admin resolves only among tied nominees with a reason');
 reset role;
-select is((select count(*)::integer from public.stage08_nominees where round_id=:'nomination_round_id'),3,'normal nomination round finalizes exactly evictions plus two nominees');
+select is((select count(*)::integer from public.stage08_nominees where round_id=(select id from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2)),3,'normal nomination round finalizes exactly evictions plus two nominees');
 
 select set_config('request.jwt.claim.role','service_role',true);
-select public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',6) as immunity_round_id \gset
-select is((select count(*)::integer from public.stage08_nominees where round_id=:'immunity_round_id'),3,'immunity round automatically nominates everyone except HOH and saved housemate');
+select public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',6);
+select is((select count(*)::integer from public.stage08_nominees where round_id=(select id from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=6)),3,'immunity round automatically nominates everyone except HOH and saved housemate');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
-select lives_ok($$select public.stage08_admin_add_nominee(:'immunity_round_id','10000000-0000-4000-8000-000000000002','Saved housemate added by admin with reason')$$,'admin may add the saved housemate with a reason');
-select is((select count(*)::integer from public.stage08_nominees where round_id=:'immunity_round_id'),4,'admin addition is additive and does not remove automatic nominees');
-select throws_ok($$select public.stage08_admin_add_nominee(:'immunity_round_id','10000000-0000-4000-8000-000000000001','Attempt to nominate HOH')$$,'P0001',null,'admin cannot add the HOH');
+select lives_ok(format('select public.stage08_admin_add_nominee(%L,%L,%L)',(select id::text from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=6),'10000000-0000-4000-8000-000000000002','Saved housemate added by admin with reason'),'admin may add the saved housemate with a reason');
+select is((select count(*)::integer from public.stage08_nominees where round_id=(select id from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=6)),4,'admin addition is additive and does not remove automatic nominees');
+select throws_ok(format('select public.stage08_admin_add_nominee(%L,%L,%L)',(select id::text from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=6),'10000000-0000-4000-8000-000000000001','Attempt to nominate HOH'),'P0001',null,'admin cannot add the HOH');
 reset role;
 
 set local role authenticated;
@@ -136,27 +135,27 @@ select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000001','930
 reset role;
 
 select set_config('request.jwt.claim.role','service_role',true);
-select (public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000006','91000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','TEST-VOTE-ONE')).id as payment_one_id \gset
-select is((public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000006','91000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','TEST-VOTE-ONE-RETRY')).id,:'payment_one_id'::uuid,'checkout double-tap returns the original payment');
+select public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000006','91000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','TEST-VOTE-ONE');
+select is((public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000006','91000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','TEST-VOTE-ONE-RETRY')).id,(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE')::uuid,'checkout double-tap returns the original payment');
 select public.stage08_credit_vote_payment('TEST-VOTE-ONE','10001',10000,'NGN','charge.success:TEST-VOTE-ONE:10001','{"test":true}');
 select public.stage08_credit_vote_payment('TEST-VOTE-ONE','10001',10000,'NGN','charge.success:TEST-VOTE-ONE:10001','{"test":true}');
-select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=:'payment_one_id' and entry_type='purchase_credit'),1,'replayed successful webhook credits a payment only once');
+select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE') and entry_type='purchase_credit'),1,'replayed successful webhook credits a payment only once');
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
-select is(public.stage08_create_vote_refund_request(:'payment_one_id',5000,1,'Partial refund for one paid vote','95000000-0000-4000-8000-000000000001'),
- public.stage08_create_vote_refund_request(:'payment_one_id',5000,1,'Partial refund for one paid vote','95000000-0000-4000-8000-000000000001'),
+select is(public.stage08_create_vote_refund_request((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE'),5000,1,'Partial refund for one paid vote','95000000-0000-4000-8000-000000000001'),
+ public.stage08_create_vote_refund_request((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE'),5000,1,'Partial refund for one paid vote','95000000-0000-4000-8000-000000000001'),
  'refund double-tap with the same idempotency key creates one refund');
 reset role;
 select set_config('request.jwt.claim.role','service_role',true);
-select public.stage08_finalize_vote_refund((select id from public.stage08_vote_refunds where payment_id=:'payment_one_id'::uuid),'GHVR-TEST-ONE','{"status":"processed"}');
-select public.stage08_finalize_vote_refund((select id from public.stage08_vote_refunds where payment_id=:'payment_one_id'::uuid),'GHVR-TEST-ONE','{"status":"processed"}');
-select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=:'payment_one_id' and entry_type='refund_reversal' and candidate_vote_delta<0),1,'replayed refund webhook reverses the matching paid cast once');
+select public.stage08_finalize_vote_refund((select id from public.stage08_vote_refunds where payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE')::uuid),'GHVR-TEST-ONE','{"status":"processed"}');
+select public.stage08_finalize_vote_refund((select id from public.stage08_vote_refunds where payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE')::uuid),'GHVR-TEST-ONE','{"status":"processed"}');
+select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE') and entry_type='refund_reversal' and candidate_vote_delta<0),1,'replayed refund webhook reverses the matching paid cast once');
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated","app_metadata":{"role":"viewer"}}',true);
-select is((public.stage08_get_vote_receipt(:'payment_one_id')->>'votes_reversed')::integer,1,'viewer receipt reports paid vote reversal');
-select is((public.stage08_get_vote_receipt(:'payment_one_id')->>'amount_refunded_ngn')::numeric,50::numeric,'viewer receipt reports the NGN refund amount');
+select is((public.stage08_get_vote_receipt((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE'))->>'votes_reversed')::integer,1,'viewer receipt reports paid vote reversal');
+select is((public.stage08_get_vote_receipt((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE'))->>'amount_refunded_ngn')::numeric,50::numeric,'viewer receipt reports the NGN refund amount');
 reset role;
 
 insert into public.stage08_vote_rounds(id,season_id,week_number,round_type,status,nominee_user_ids,evictions_scheduled,opens_at,closes_at,show_at)
@@ -164,7 +163,7 @@ values('91000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000
  array['10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000005']::uuid[],2,now()-interval '1 hour',now()+interval '2 hours',now()+interval '2 hours');
 select is((select sum(vote_delta)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000002' and user_id='10000000-0000-4000-8000-000000000007' and entry_type='free_grant'),10,'two scheduled evictions grant ten free votes in one round');
 
-select (public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000007','91000000-0000-4000-8000-000000000002','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000002','TEST-VOTE-TWO')).id as payment_two_id \gset
+select public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000007','91000000-0000-4000-8000-000000000002','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000002','TEST-VOTE-TWO');
 select public.stage08_credit_vote_payment('TEST-VOTE-TWO','10002',10000,'NGN','charge.success:TEST-VOTE-TWO:10002','{"test":true}');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated","app_metadata":{"role":"viewer"}}',true);
@@ -173,12 +172,16 @@ reset role;
 update public.stage08_vote_rounds set status='closed',closes_at=now()-interval '1 second' where id='91000000-0000-4000-8000-000000000002';
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
-select public.stage08_create_vote_refund_request(:'payment_two_id',5000,1,'Refund after voting closes','95000000-0000-4000-8000-000000000002');
+select public.stage08_create_vote_refund_request((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-TWO'),5000,1,'Refund after voting closes','95000000-0000-4000-8000-000000000002');
 reset role;
 select set_config('request.jwt.claim.role','service_role',true);
-select public.stage08_finalize_vote_refund((select id from public.stage08_vote_refunds where payment_id=:'payment_two_id'::uuid),'GHVR-TEST-TWO','{"status":"processed"}');
-select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=:'payment_two_id' and entry_type='refund_reversal' and candidate_vote_delta<0),0,'refund after voting closes changes money only and leaves votes counted');
-select is((select prize_amount_kobo from public.stage08_calculate_season_prize('30000000-0000-4000-8000-000000000001'))::bigint,500::bigint,'auditable season prize is five percent of net paid vote revenue after refunds');
+select public.stage08_finalize_vote_refund((select id from public.stage08_vote_refunds where payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-TWO')::uuid),'GHVR-TEST-TWO','{"status":"processed"}');
+select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-TWO') and entry_type='refund_reversal' and candidate_vote_delta<0),0,'refund after voting closes changes money only and leaves votes counted');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
+select is((public.stage08_calculate_season_prize('30000000-0000-4000-8000-000000000001')->>'prize_amount_kobo')::bigint,500::bigint,'auditable season prize is five percent of net paid vote revenue after refunds');
+reset role;
+select set_config('request.jwt.claim.role','service_role',true);
 
 -- Finale: both the top vote tie and a lower zero-vote tie must be ordered before publication.
 insert into public.stage08_vote_rounds(id,season_id,week_number,round_type,status,nominee_user_ids,evictions_scheduled,opens_at,closes_at,show_at)
@@ -192,22 +195,22 @@ values
  ('30000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000006','cast',-1,'10000000-0000-4000-8000-000000000005',1,'free','92000000-0000-4000-8000-000000000001');
 select set_config('request.jwt.claim.role','service_role',true);
 select is(public.stage08_run_finale('91000000-0000-4000-8000-000000000003')->>'status','tiebreaker_pending','finale vote tie opens a 60-second tiebreaker');
-select id as finale_tie_one,session_id as finale_session_one from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at limit 1 \gset
-update public.game_sessions set opens_at=now()-interval '2 minutes',closes_at=now()-interval '1 second' where id=:'finale_session_one';
+
+update public.game_sessions set opens_at=now()-interval '2 minutes',closes_at=now()-interval '1 second' where id=(select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at limit 1);
 insert into public.game_attempts(session_id,season_id,user_id,started_at,deadline_at,submitted_at,elapsed_ms,server_score,status)
 values
- (:'finale_session_one','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,20,'submitted'),
- (:'finale_session_one','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
-select is(public.stage08_finalize_tiebreaker(:'finale_tie_one')->>'status','resolved','finale tie scores uniquely order the first two finalists');
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at limit 1),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,20,'submitted'),
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at limit 1),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
+select is(public.stage08_finalize_tiebreaker((select id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at limit 1))->>'status','resolved','finale tie scores uniquely order the first two finalists');
 select is(public.stage08_run_finale('91000000-0000-4000-8000-000000000003')->>'status','tiebreaker_pending','second finale vote tie also blocks publication');
-select id as finale_tie_two,session_id as finale_session_two from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at desc limit 1 \gset
-update public.game_sessions set opens_at=now()-interval '2 minutes',closes_at=now()-interval '1 second' where id=:'finale_session_two';
+
+update public.game_sessions set opens_at=now()-interval '2 minutes',closes_at=now()-interval '1 second' where id=(select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at desc limit 1);
 insert into public.game_attempts(session_id,season_id,user_id,started_at,deadline_at,submitted_at,elapsed_ms,server_score,status)
 values
- (:'finale_session_two','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,30,'submitted'),
- (:'finale_session_two','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,20,'submitted'),
- (:'finale_session_two','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
-select is(public.stage08_finalize_tiebreaker(:'finale_tie_two')->>'status','resolved','second finale tie is ranked by the Stage 5 game engine');
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at desc limit 1),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,30,'submitted'),
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at desc limit 1),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,20,'submitted'),
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at desc limit 1),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
+select is(public.stage08_finalize_tiebreaker((select id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=8 and tie_kind='finale' order by created_at desc limit 1))->>'status','resolved','second finale tie is ranked by the Stage 5 game engine');
 select is(public.stage08_run_finale('91000000-0000-4000-8000-000000000003')->>'winner_user_id','10000000-0000-4000-8000-000000000004','finale crowns the highest-ranked viewer-vote finalist');
 select is((select jsonb_array_length(ranking) from public.stage08_finale_results where vote_round_id='91000000-0000-4000-8000-000000000003'),5,'finale publishes a complete five-finalist ranking');
 
@@ -222,16 +225,16 @@ values
  ('30000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000007','cast',-1,'10000000-0000-4000-8000-000000000002',1,'free','92000000-0000-4000-8000-000000000002'),
  ('30000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000007','cast',-1,'10000000-0000-4000-8000-000000000003',1,'free','92000000-0000-4000-8000-000000000002');
 select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000004')->>'status','tiebreaker_pending','equal save-vote totals open an eviction tiebreaker');
-select id as eviction_tie_id,session_id as eviction_session from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and tie_kind='eviction' \gset
-update public.game_sessions set opens_at=now()-interval '2 minutes',closes_at=now()-interval '1 second' where id=:'eviction_session';
+
+update public.game_sessions set opens_at=now()-interval '2 minutes',closes_at=now()-interval '1 second' where id=(select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and tie_kind='eviction');
 insert into public.game_attempts(session_id,season_id,user_id,started_at,deadline_at,submitted_at,elapsed_ms,server_score,status)
 values
- (:'eviction_session','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted'),
- (:'eviction_session','30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
-select is(public.stage08_finalize_tiebreaker(:'eviction_tie_id')->>'status','admin_decision_required','a tied eviction game blocks publication pending admin decision');
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and tie_kind='eviction'),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted'),
+ ((select session_id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and tie_kind='eviction'),'30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003',now()-interval '2 minutes',now()-interval '1 second',now()-interval '1 second',59000,10,'submitted');
+select is(public.stage08_finalize_tiebreaker((select id from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and tie_kind='eviction'))->>'status','admin_decision_required','a tied eviction game blocks publication pending admin decision');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
-select lives_ok($$select public.stage08_resolve_tiebreaker_admin(:'eviction_tie_id','10000000-0000-4000-8000-000000000002','Eviction tiebreaker remained tied; selected this tied nominee')$$,'admin resolves the remaining eviction tie with a reason');
+select lives_ok(format('select public.stage08_resolve_tiebreaker_admin(%L,%L,%L)',(select id::text from public.stage08_tiebreakers where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and tie_kind='eviction'),'10000000-0000-4000-8000-000000000002','Eviction tiebreaker remained tied; selected this tied nominee'),'admin resolves the remaining eviction tie with a reason');
 reset role;
 select set_config('request.jwt.claim.role','service_role',true);
 select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000004')->>'status','published','eviction show publishes only after all holds and ties are resolved');
