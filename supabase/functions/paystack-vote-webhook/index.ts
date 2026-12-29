@@ -3,6 +3,27 @@ import { verifyPaystackSignature } from "../_shared/paystack-signature.ts";
 const headers={"Content-Type":"application/json"};
 declare const EdgeRuntime:{waitUntil:(promise:Promise<unknown>)=>void};
 async function digest(secret:string,value:string){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return [...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function findRefund(db:ReturnType<typeof createClient>,data:any){
+ const transactionReference=String(data.transaction_reference??data.transaction?.reference??"");
+ if(!transactionReference) throw new Error("Refund webhook is missing transaction_reference");
+ const {data:payment,error:pe}=await db.from("stage08_vote_payments").select("id").eq("payment_reference",transactionReference).maybeSingle();
+ if(pe) throw new Error(pe.message);
+ if(!payment) throw new Error("Refund webhook payment reference is unknown");
+ const refundReference=String(data.refund_reference??"");
+ if(refundReference){
+  const {data:refund,error}=await db.from("stage08_vote_refunds").select("id,provider_refund_id,status").eq("payment_id",payment.id).eq("provider_refund_id",refundReference).maybeSingle();
+  if(error) throw new Error(error.message);
+  if(refund) return refund;
+ }
+ const amount=Number(data.amount);
+ const query=db.from("stage08_vote_refunds").select("id,provider_refund_id,status").eq("payment_id",payment.id)
+  .in("status",["requested","processing","needs_attention"]).order("created_at",{ascending:false}).limit(3);
+ const {data:refunds,error}=await query;
+ if(error) throw new Error(error.message);
+ const matches=(refunds??[]).filter((r:any)=>!Number.isFinite(amount)||amount===0||Number(r.amount_kobo)===amount);
+ if(matches.length!==1) throw new Error("Could not uniquely match Paystack refund webhook to a pending admin refund");
+ return matches[0];
+}
 async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,event:any,secret:string,sourceHash:string){
  const data=event?.data??{};
  await db.from("stage08_paystack_webhook_inbox").update({status:"processing",last_error:null}).eq("id",inboxId);
@@ -29,24 +50,22 @@ async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,ev
    const reference=String(data.reference??"");
    const {error}=await db.rpc("stage08_mark_vote_payment_failed",{p_reference:reference,p_event_key:"charge.failed:"+reference+":"+String(data.id??"unknown"),p_payload:data});
    if(error) throw new Error(error.message);
+  }else if(["refund.pending","refund.processing","refund.needs-attention"].includes(event.event)){
+   const refund=await findRefund(db,data);
+   const {error}=await db.rpc("stage08_update_vote_refund_status",{
+    p_refund_id:refund.id,p_provider_status:event.event.replace("refund.",""),p_provider_refund_id:String(data.refund_reference??refund.provider_refund_id??"")||null,p_provider_payload:data
+   });
+   if(error) throw new Error(error.message);
   }else if(event.event==="refund.processed"){
-   const transactionReference=String(data.transaction_reference??data.transaction?.reference??"");
-   const refundReference=String(data.refund_reference??data.reference??"");
-   const {data:payment,error:pe}=await db.from("stage08_vote_payments").select("id").eq("payment_reference",transactionReference).maybeSingle();
-   if(pe) throw new Error(pe.message);
-   if(payment){
-    const {data:refund,error:re}=await db.from("stage08_vote_refunds").select("id").eq("payment_id",payment.id).eq("provider_refund_id",refundReference).maybeSingle();
-    if(re) throw new Error(re.message);
-    if(refund){const {error}=await db.rpc("stage08_finalize_vote_refund",{p_refund_id:refund.id,p_provider_refund_id:refundReference,p_provider_payload:data});if(error)throw new Error(error.message);}
-   }
+   const refund=await findRefund(db,data);
+   const {error}=await db.rpc("stage08_finalize_vote_refund",{
+    p_refund_id:refund.id,p_provider_refund_id:String(data.refund_reference??refund.provider_refund_id??"")||null,p_provider_payload:data
+   });
+   if(error) throw new Error(error.message);
   }else if(event.event==="refund.failed"){
-   const transactionReference=String(data.transaction_reference??"");
-   const refundReference=String(data.refund_reference??data.reference??"");
-   const {data:payment}=await db.from("stage08_vote_payments").select("id").eq("payment_reference",transactionReference).maybeSingle();
-   if(payment){
-    const {data:refund}=await db.from("stage08_vote_refunds").select("id").eq("payment_id",payment.id).eq("provider_refund_id",refundReference).maybeSingle();
-    if(refund){const {error}=await db.rpc("stage08_mark_vote_refund_failed",{p_refund_id:refund.id,p_payload:data});if(error)throw new Error(error.message);}
-   }
+   const refund=await findRefund(db,data);
+   const {error}=await db.rpc("stage08_mark_vote_refund_failed",{p_refund_id:refund.id,p_payload:data});
+   if(error) throw new Error(error.message);
   }
   await db.from("stage08_paystack_webhook_inbox").update({status:"processed",processed_at:new Date().toISOString(),last_error:null}).eq("id",inboxId);
  }catch(e){await db.from("stage08_paystack_webhook_inbox").update({status:"failed",last_error:String(e).slice(0,1000)}).eq("id",inboxId);}
@@ -65,10 +84,12 @@ Deno.serve(async(req:Request)=>{
  let event:any;try{event=JSON.parse(new TextDecoder().decode(raw));}catch{return new Response("Invalid JSON",{status:400,headers});}
  const data=event?.data??{};
  const reference=String(data.reference??data.transaction_reference??"");
+ const refundEvent=String(event.event??"").startsWith("refund.");
+ const refundRef=String(data.refund_reference??"");
  const eventKey=event.event==="charge.success"||event.event==="charge.failed"
   ?event.event+":"+reference+":"+String(data.id??"unknown")
-  :event.event==="refund.processed"||event.event==="refund.failed"
-   ?event.event+":"+String(data.refund_reference??data.reference??data.id??"unknown")
+  :refundEvent
+   ?event.event+":"+(refundRef||await digest(webhookSecret,new TextDecoder().decode(raw)))
    :"other:"+await digest(webhookSecret,new TextDecoder().decode(raw));
  const {data:inserted,error:insertError}=await db.from("stage08_paystack_webhook_inbox").upsert({
   event_key:eventKey,event_type:String(event.event??"unknown"),payment_reference:reference||null,payload:event,status:"pending"
