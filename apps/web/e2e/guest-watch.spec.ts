@@ -12,7 +12,7 @@ test("guest can view public house updates but participation requires an account"
   await expect(page.locator('[aria-label="Gist House living room from the supplied 3D viewer design"]')).toBeVisible();
   await expect(page.getByText("Guest viewing is read-only.")).toBeVisible();
   await page.goto("/meals");
-  await expect(page.getByRole("alert")).toContainText("Sign in to access the house.");
+  await expect(page.getByText("Sign in to access the house.", { exact: true })).toBeVisible();
 });
 
 test("anonymous public feed exposes only the public feed contract", async () => {
