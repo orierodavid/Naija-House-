@@ -35,30 +35,11 @@ declare
 begin
   v_username := nullif(btrim(coalesce(new.raw_user_meta_data, '{}'::jsonb)->>'username'), '');
 
-  -- The public signup form requires an explicit username. Older internal fixtures
-  -- and service-created auth users may omit metadata; give those accounts a
-  -- deterministic, non-PII fallback so historical database tests and system
-  -- provisioning remain compatible. Invalid supplied usernames are still rejected.
+  -- Public signup requires a username. Internal fixtures and service-created
+  -- auth users may omit metadata; assign a deterministic non-PII fallback.
   if v_username is null then
     v_username := 'user_' || substr(replace(new.id::text, '-', ''), 1, 20);
-  elsif v_username !~ '^[A-Za-z0-9_]{3,30}
-
-  insert into public.user_profiles(user_id, username)
-  values (new.id, v_username);
-
-  return new;
-end;
-$$;
-
-revoke all on function public.create_signup_user_profile() from public, anon, authenticated;
-
-drop trigger if exists on_auth_user_created_profile on auth.users;
-create trigger on_auth_user_created_profile
-  after insert on auth.users
-  for each row execute function public.create_signup_user_profile();
-
-commit;
- then
+  elsif v_username !~ '^[A-Za-z0-9_]{3,30}$' then
     raise exception using
       errcode = '22023',
       message = 'A username of 3-30 letters, numbers or underscores is required';
