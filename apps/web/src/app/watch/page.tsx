@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
+import SponsorCarousels from "../../components/advertising/SponsorCarousels";
 
 type Feed = {
   season: { name: string; phase: string; current_week: number; season_weeks: number } | null;
@@ -98,12 +99,14 @@ export default function WatchPage() {
               </div>
             </div>
 
-            <section id="rooms" className="space-y-3">
+            <SponsorCarousels placementCode="tv-wall" />\n            <section id="rooms" className="space-y-3">
               <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Explore the house</h2><span className="text-xs text-blue-100/50">Public room guide</span></div>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 {rooms.map((room, index) => <a key={room.name} href="#updates" className="group rounded-xl border border-white/10 bg-[#10244a] p-4 transition hover:border-amber-300/50 hover:bg-[#152d58]"><div className="mb-5 flex h-20 items-center justify-between rounded-lg bg-gradient-to-br from-[#31577b] to-[#132342] px-4"><span className="text-3xl text-amber-200">{room.icon}</span><span className="text-[10px] font-bold tracking-widest text-white/45">0{index+1}</span></div><h3 className="font-bold group-hover:text-amber-200">{room.name}</h3><p className="mt-1 text-xs leading-5 text-blue-100/55">{room.detail}</p></a>)}
               </div>
             </section>
+            <SponsorCarousels placementCode="kitchen-pantry" />
+            <SponsorCarousels placementCode="garden-billboard" />
 
             <section id="updates" className="rounded-2xl border border-white/10 bg-[#0d2043] p-4 sm:p-5">
               <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-extrabold">Latest public updates</h2><button type="button" onClick={()=>{setLoading(true);void load()}} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold">Refresh</button></div>
@@ -121,13 +124,13 @@ export default function WatchPage() {
               {feed?.housemates?.length ? <ul className="mt-4 space-y-2">{feed.housemates.map((person,index)=><li key={person.name+index} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-3"><span className="text-sm font-semibold">{person.name}{person.title?<span className="block text-xs font-normal text-blue-100/45">{person.title}</span>:null}</span><span className="text-[10px] capitalize text-blue-100/50">{pretty(person.status)}</span></li>)}</ul> : <p className="mt-4 text-sm text-blue-100/55">The public roster appears when a season is live.</p>}
             </section>
 
-            <section id="highlights" className="rounded-2xl border border-white/10 bg-[#0d2043] p-5">
+            <SponsorCarousels placementCode="bedroom-screen" />\n            <SponsorCarousels placementCode="entrance-branding" />\n            <section id="highlights" className="rounded-2xl border border-white/10 bg-[#0d2043] p-5">
               <h2 className="font-extrabold">Chat · Vote · Info</h2>
               <p className="mt-2 text-sm leading-6 text-blue-100/60">You can see public updates as a guest. Participation features are reserved for registered viewers.</p>
               <div className="mt-4 grid grid-cols-3 gap-2">{["Chat","Vote","Info"].map(item=><div key={item} className="rounded-lg border border-white/10 bg-white/5 py-3 text-center text-xs font-bold">{item}<span className="mt-1 block text-[9px] text-amber-200/70">{signedIn?"Account":"Sign up"}</span></div>)}</div>
 
             </section>
-            <div className="rounded-xl border border-dashed border-white/15 bg-white/[.03] p-5 text-center"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-100/35">Partner space</p><p className="mt-2 text-xs text-blue-100/45">Sponsor placements will appear here.</p></div>
+            <div className="space-y-3"><SponsorCarousels placementCode="app-banner-carousel" /><div className="rounded-xl border border-dashed border-white/15 bg-white/[.03] p-5 text-center"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-100/35">Partner space</p><p className="mt-2 text-xs text-blue-100/45">Promote your brand in Gist House.</p><Link href="/advertise" className="mt-3 inline-block text-xs font-bold text-amber-200 underline">View advertising opportunities</Link></div></div>
           </aside>
         </div>
         <footer className="mt-8 border-t border-white/10 pt-5 text-center text-xs text-blue-100/40">Guest viewing is read-only. Private housemate activity and account information are not shown.</footer>
