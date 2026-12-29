@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(67);
+select plan(69);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -104,6 +104,10 @@ reset role;
 select is((select count(*)::integer from public.stage08_nominees where round_id=(select id from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=2)),3,'normal nomination round finalizes exactly evictions plus two nominees');
 
 select set_config('request.jwt.claim.role','service_role',true);
+update public.weekly_state set saved_housemate_user_id=null where season_id='30000000-0000-4000-8000-000000000001' and week_number=6;
+select is(public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',6),null::uuid,'immunity nominations wait until the HOH save is confirmed');
+select ok(exists(select 1 from public.stage08_admin_alerts where season_id='30000000-0000-4000-8000-000000000001' and week_number=6 and alert_type='immunity_saved_housemate_missing' and resolved_at is null),'missing HOH save creates an admin alert');
+update public.weekly_state set saved_housemate_user_id='10000000-0000-4000-8000-000000000002' where season_id='30000000-0000-4000-8000-000000000001' and week_number=6;
 select public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',6);
 select is((select count(*)::integer from public.stage08_nominees where round_id=(select id from public.stage08_nomination_rounds where season_id='30000000-0000-4000-8000-000000000001' and week_number=6)),3,'immunity round automatically nominates everyone except HOH and saved housemate');
 set local role authenticated;
