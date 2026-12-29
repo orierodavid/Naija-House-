@@ -1,0 +1,82 @@
+name: Stage 7 chat and privacy E2E
+
+on:
+  pull_request:
+    paths:
+      - "apps/web/src/components/chat/**"
+      - "apps/web/src/app/live/**"
+      - "apps/web/src/app/house-chat/**"
+      - "apps/web/src/app/admin/chat-summary/**"
+      - "apps/web/src/app/admin/private-chat-disclosure/**"
+      - "apps/web/e2e/**"
+      - "supabase/migrations/*stage07*"
+      - "supabase/migrations/202612260*.sql"
+      - "supabase/tests/**"
+      - ".github/workflows/stage07-chat-privacy-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage07-chat-privacy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+
+      - name: Start isolated local Supabase
+        run: supabase start
+
+      - name: Replay all migrations and run database tests
+        run: |
+          supabase db reset --local --yes
+          supabase test db --local
+
+      - name: Export local Supabase keys
+        shell: bash
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "CI=true"
+          } >> "$GITHUB_ENV"
+
+      - name: Install web and browser-test dependencies
+        working-directory: apps/web
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Typecheck and build
+        working-directory: apps/web
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Seed isolated authenticated test accounts
+        working-directory: apps/web
+        run: node scripts/e2e/seed-local.mjs
+
+      - name: Verify Stage 7 chat, private membership and disclosure workflows
+        working-directory: apps/web
+        run: npx playwright test --grep "Stage 7 housemate and viewer chat"
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
