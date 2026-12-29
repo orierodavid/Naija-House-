@@ -452,6 +452,7 @@ test("Stage 7 housemate and viewer chat is authenticated, persistent and private
   await housematePage.getByLabel("Conversation name (optional)").fill("Private E2E chat");
   await housematePage.getByRole("button", { name: "Create private chat" }).click();
   await expect(housematePage.getByText("Private conversation created. Only its participants can read it.")).toBeVisible();
+  await expect(housematePage.getByLabel("Chat message")).toBeEnabled();
   const privateMessage = "Private Stage 7 E2E " + Date.now();
   await housematePage.getByLabel("Chat message").fill(privateMessage);
   await housematePage.getByRole("button", { name: "Send message" }).click();
