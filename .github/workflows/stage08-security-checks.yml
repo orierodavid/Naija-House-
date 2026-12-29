@@ -1,0 +1,65 @@
+name: Stage 8 security checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/tests/stage08_*"
+      - ".github/workflows/stage08-security-checks.yml"
+  push:
+    branches: [stage-08-nominations-voting]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/tests/stage08_*"
+      - ".github/workflows/stage08-security-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  clean-database-replay:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Start clean local Supabase stack
+        run: supabase start
+      - name: Replay every migration on an empty database
+        run: supabase migration up --local
+      - name: Verify migration state
+        run: supabase migration list --local
+      - name: Run Stage 8 database security and workflow tests
+        run: supabase test db --local supabase/tests/stage08_nominations_voting.test.sql
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test Paystack webhook signature verification
+        run: deno test supabase/functions/_shared/paystack-signature.test.ts
+      - name: Type-check Stage 8 Edge Functions
+        run: |
+          deno check \
+            supabase/functions/submit-nomination/index.ts \
+            supabase/functions/admin-add-nominee/index.ts \
+            supabase/functions/cast-vote/index.ts \
+            supabase/functions/initialize-vote-payment/index.ts \
+            supabase/functions/paystack-vote-webhook/index.ts \
+            supabase/functions/refund-vote-payment/index.ts \
+            supabase/functions/get-vote-receipt/index.ts \
+            supabase/functions/resolve-stage08-tiebreaker/index.ts \
+            supabase/functions/hoh-rating-move/index.ts \
+            supabase/functions/calculate-season-prize/index.ts
