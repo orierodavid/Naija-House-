@@ -19,16 +19,23 @@ async function findRefund(db:ReturnType<typeof createClient>,data:any){
  if(refundReference){
   const {data:refund,error}=await db.from("stage08_vote_refunds").select("id,provider_refund_id,status,amount_kobo").eq("payment_id",payment.id).eq("provider_refund_id",refundReference).maybeSingle();
   if(error) throw new Error(error.message);
-  if(!refund) throw new Error("Paystack refund reference does not match a pending Gist House refund");
+  if(!refund) throw new Error("Paystack refund reference does not match a Gist House refund");
   return refund;
  }
+ const alternateReference=String(data.reference??"");
+ if(alternateReference){
+  const {data:refund,error}=await db.from("stage08_vote_refunds").select("id,provider_refund_id,status,amount_kobo").eq("payment_id",payment.id).eq("provider_refund_id",alternateReference).maybeSingle();
+  if(error) throw new Error(error.message);
+  if(refund) return refund;
+ }
  const amount=Number(data.amount);
- const {data:refunds,error}=await db.from("stage08_vote_refunds").select("id,provider_refund_id,status,amount_kobo")
-  .eq("payment_id",payment.id).in("status",["requested","processing","needs_attention"])
-  .order("created_at",{ascending:false}).limit(3);
+ let query=db.from("stage08_vote_refunds").select("id,provider_refund_id,status,amount_kobo")
+  .eq("payment_id",payment.id).in("status",["requested","processing","needs_attention","failed","processed"]);
+ if(Number.isFinite(amount)&&amount>0) query=query.eq("amount_kobo",amount);
+ const {data:refunds,error}=await query.order("created_at",{ascending:false});
  if(error) throw new Error(error.message);
- const matches=(refunds??[]).filter((r:any)=>!Number.isFinite(amount)||amount===0||Number(r.amount_kobo)===amount);
- if(matches.length!==1) throw new Error("Could not uniquely match Paystack refund webhook to a pending admin refund");
+ const matches=refunds??[];
+ if(matches.length!==1) throw new Error("Could not uniquely match Paystack refund webhook to a Gist House refund");
  return matches[0];
 }
 async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,event:any,secret:string,sourceHash:string):Promise<boolean>{
