@@ -32,7 +32,7 @@ Deno.serve(async(req:Request)=>{
   channels:Number(payment.amount_kobo)<10000?["card","bank","ussd","qr","payattitude"]:["card","bank","bank_transfer","ussd","qr","payattitude"],
   metadata:{payment_id:payment.id,round_id:payment.round_id,user_id:user.id}};
  if(callback) payload.callback_url=callback;
- const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":\`Bearer \${secret}\`,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  const result=await response.json().catch(()=>null);
  if(!response.ok||!result?.status||!result?.data?.authorization_url||result.data.reference!==payment.payment_reference){
   await admin.rpc("stage08_release_vote_payment_initialization",{p_payment_id:payment.id});
