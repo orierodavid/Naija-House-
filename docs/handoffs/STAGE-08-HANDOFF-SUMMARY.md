@@ -47,7 +47,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 9. `20261230000800_stage08_ledger_and_webhook_audit_fixes.sql` — held-cast/refund balance handling and webhook security alert de-duplication.
 10. `20261230000900_stage08_receipt_and_refund_idempotency.sql` — refund idempotency and in-app receipt details.
 11. `20261230001000_stage08_webhook_inbox.sql` — durable, replay-safe Paystack webhook inbox.
-12. `20261230001100_stage08_vote_price_floor_correction.sql` — per-vote reference-price enforcement, separate from Paystack channel-specific minimums.
+12. `20261230001100_stage08_vote_price_floor_correction.sql` — initial pack-price floor logic, superseded by migration 20 where the reference price is informational and discounted packs are allowed.
 13. `20261230001200_stage08_sync_season_vote_price.sql` — keeps the existing `seasons.vote_price` field synchronized as the single admin reference price.
 14. `20261230001300_stage08_payment_identity_and_result_totals.sql` — verified-phone checkout enforcement, additive nominee changes while voting remains open and complete zero-inclusive published vote totals.
 15. `20261230001400_stage08_refund_lifecycle_hardening.sql` — Paystack pending/processing/needs-attention refund states, refund events and admin alerts.
@@ -147,7 +147,7 @@ Live keys, live payments and production paid voting must remain disabled until D
 
 ## Tests added
 
-- `supabase/tests/stage08_nominations_voting.test.sql` — Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, phone uniqueness, ledger append-only and webhook inbox RLS.
+- `supabase/tests/stage08_nominations_voting.test.sql` — 67 pgTAP assertions covering Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, discounted pack per-vote display, admin prize/free-vote settings, phone uniqueness, ledger append-only and webhook inbox RLS.
 - `supabase/functions/_shared/paystack-signature.test.ts` — valid timestamped signature, multiple v1 signatures, raw-body tampering, stale timestamp and malformed header.
 - `.github/workflows/stage08-security-checks.yml` — clean full migration replay, Stage 8 pgTAP suite, Deno signature tests and Edge Function type checks.
 
