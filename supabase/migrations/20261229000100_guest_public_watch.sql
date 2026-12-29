@@ -1,0 +1,56 @@
+-- Public, read-only guest broadcast feed. Never returns account IDs, secrets,
+-- private housemate data, votes, ratings or participation controls.
+create or replace function public.get_public_house_feed()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with current_season as (
+    select s.id, s.name, s.phase, s.current_week, s.season_weeks
+    from public.seasons s
+    where s.phase in ('live','finale')
+    order by s.created_at desc
+    limit 1
+  ),
+  roster as (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'name', c.name,
+      'title', c.title,
+      'status', h.status
+    ) order by c.name), '[]'::jsonb) as data
+    from public.housemates h
+    join current_season s on s.id = h.season_id
+    join public.characters c on c.id = h.character_id
+  ),
+  feed as (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'type', e.event_type,
+      'week', e.week_number,
+      'label', e.actor_label,
+      'payload', e.payload,
+      'created_at', e.created_at
+    ) order by e.created_at desc), '[]'::jsonb) as data
+    from (
+      select event_type, week_number, actor_label, payload, created_at
+      from public.house_events
+      where season_id = (select id from current_season)
+        and visibility in ('everyone','viewers')
+      order by created_at desc
+      limit 40
+    ) e
+  )
+  select jsonb_build_object(
+    'season', (select jsonb_build_object(
+      'name', name, 'phase', phase, 'current_week', current_week,
+      'season_weeks', season_weeks
+    ) from current_season),
+    'housemates', (select data from roster),
+    'events', (select data from feed),
+    'updated_at', now()
+  );
+$$;
+
+revoke all on function public.get_public_house_feed() from public, authenticated;
+grant execute on function public.get_public_house_feed() to anon, authenticated;
