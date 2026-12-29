@@ -26,7 +26,12 @@ export function ChatPanel({ audience = "viewer", privateThreadId = null }: { aud
   const [disclosureNotice, setDisclosureNotice] = useState<{ notice_text: string; acknowledged_at: string | null } | null>(null);
 
   const load = useCallback(async () => {
+    // Clear the previous thread immediately. While a private-thread switch is
+    // loading, the composer must not remain enabled against the old thread.
     setLoading(true);
+    setThreadId(null);
+    setMessages([]);
+    setSeasonId(null);
     setNotice("");
     setWeeklySummary(null);
     setDisclosureNotice(null);
