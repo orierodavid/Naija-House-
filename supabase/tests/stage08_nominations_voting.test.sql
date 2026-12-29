@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(80);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -270,6 +270,37 @@ select throws_ok($$insert into public.stage08_viewer_phone_claims(user_id,phone_
 select throws_ok($$update public.stage08_vote_ledger set metadata='{"tampered":true}' where id=(select id from public.stage08_vote_ledger limit 1)$$,'55000',null,'vote ledger is append-only');
 select ok(not has_table_privilege('authenticated','public.stage08_paystack_webhook_inbox','INSERT') and (select relrowsecurity from pg_class where oid='public.stage08_paystack_webhook_inbox'::regclass),'webhook inbox is service-written and RLS-protected');
 select ok((select bool_and(test_only) from public.stage08_vote_packs where season_id='30000000-0000-4000-8000-000000000001'),'all fixture vote packs are test-only');
+
+-- A multi-account IP/device burst must hold every submission in the burst, not just the last one.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
+select public.stage08_update_vote_settings('30000000-0000-4000-8000-000000000001','{"risk_thresholds_approved":true,"multi_account_ip_count":2,"multi_account_device_count":2}'::jsonb);
+reset role;
+select set_config('request.jwt.claim.role','service_role',true);
+insert into public.stage08_vote_rounds(id,season_id,week_number,round_type,status,nominee_user_ids,evictions_scheduled,opens_at,closes_at,show_at)
+values('91000000-0000-4000-8000-000000000005','30000000-0000-4000-8000-000000000001',5,'eviction','open',
+ array['10000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000005']::uuid[],
+ 1,now()-interval '1 hour',now()+interval '2 hours',now()+interval '2 hours');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated","app_metadata":{"role":"viewer"}}',true);
+select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000005','[{"nominee_user_id":"10000000-0000-4000-8000-000000000003","votes":1}]'::jsonb,'burst-ip-hash','burst-device-hash')->>'status'),'accepted','first account vote in burst is initially accepted');
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated","app_metadata":{"role":"viewer"}}',true);
+select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000006','[{"nominee_user_id":"10000000-0000-4000-8000-000000000004","votes":1}]'::jsonb,'burst-ip-hash','burst-device-hash')->>'status'),'held_for_review','second account triggers a shared IP/device burst hold');
+reset role;
+select is((select count(*)::integer from public.stage08_vote_review_holds where round_id='91000000-0000-4000-8000-000000000005' and status='open'),2,'both submissions in the suspicious burst are held');
+select is((select count(distinct review_group_id)::integer from public.stage08_vote_review_holds where round_id='91000000-0000-4000-8000-000000000005' and status='open'),1,'burst submissions share one admin review group');
+update public.stage08_vote_rounds set status='closed',closes_at=now()-interval '2 seconds',show_at=now()-interval '1 second'
+where id='91000000-0000-4000-8000-000000000005';
+select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000005')->>'status','blocked','eviction show cannot publish while any burst hold is open');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
+select is(public.stage08_review_vote_hold_group((select review_group_id from public.stage08_vote_review_holds where round_id='91000000-0000-4000-8000-000000000005' limit 1),'void','Shared device/IP burst failed admin review'),2,'admin can void the complete suspicious burst as one group');
+reset role;
+select is((select count(*)::integer from public.stage08_vote_review_holds where round_id='91000000-0000-4000-8000-000000000005' and status='voided'),2,'all burst holds are closed as voided');
+select is((select sum(vote_delta)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000005' and user_id='10000000-0000-4000-8000-000000000006'),5,'voiding prior burst submission restores first viewer balance');
+select is((select sum(vote_delta)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000005' and user_id='10000000-0000-4000-8000-000000000007'),5,'voiding current burst submission restores second viewer balance');
+select is((select coalesce(sum(candidate_vote_delta),0)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000005'),0,'voided burst votes are removed from nominee totals by append-only reversals');
+select is((select count(*)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000005' and entry_type='refund_reversal'),2,'voiding burst appends one reversal for each original cast');
 
 select * from finish();
 rollback;
