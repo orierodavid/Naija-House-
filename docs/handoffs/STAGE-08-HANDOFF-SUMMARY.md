@@ -24,7 +24,7 @@ This implementation follows `01_Game_Bible.docx` and the user's Stage 8 decision
 - Viewer voting is to save. The lowest vote totals are evicted. The voting window is exactly 24 hours ending at the scheduled live show.
 - Free votes = `seasons.free_votes_per_eviction` multiplied by the scheduled eviction count. They are one weekly round, do not roll over, and are not stored as an editable balance. Finale free votes are separately configured in Stage 8 settings (default 5).
 - A cast vote is final. A viewer cannot move or withdraw it.
-- Every viewer must have a verified Supabase Auth phone number. The private phone-claim table enforces one account per verified phone number.
+- Every viewer must have a verified Supabase Auth phone number. The private phone-claim table enforces one account per verified phone number; raw phone values are not selectable by authenticated clients, including admins.
 - Ties in nomination, eviction voting and finale ranking use the Stage 5 game engine. If that game remains tied, the system stops and alerts the admin. Admin may choose only from the remaining tied candidates and must record a reason. The week/finale cannot publish while the tie is unresolved.
 - The eviction show closes voting, checks holds and ties, counts votes, evicts housemates, records the HOH rating move, snapshots ratings and publishes the result in one database transaction.
 - Ratings start at 50 on a 0–100 scale. Only the HOH's +1 or -1 normal-week move changes them; immunity weeks disable the move. Values are clamped to 0–100. The HOH RPC returns only a status string and never returns a rating.
@@ -59,6 +59,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 21. `20261230002000_stage08_pack_reference_price_display.sql` — treats the single-vote price as a comparison reference, exposes per-vote pack cost to admins and enforces only the NGN 50 checkout floor.
 22. `20261230002100_stage08_reuse_stage5_tiebreaker_without_pool_consumption.sql` — reuses Stage 5's start-attempt RPC while preventing Stage 8 tiebreakers from consuming regular HOH/wager pool entries; permits any enabled Stage 5 game.
 23. `20261230002200_stage08_admin_prize_and_free_vote_settings.sql` — exposes the Game Bible 5% starting prize share and per-eviction free-vote allowance to admin settings; admins may increase the prize share but cannot reduce it below 5%.
+24. `20261230002300_stage08_phone_claim_privacy.sql` — prevents authenticated clients, including admins, from selecting raw verified phone numbers; only user ID and verification timestamp are selectable.
 
 ## Edge Functions
 
