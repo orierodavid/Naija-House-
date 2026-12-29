@@ -118,6 +118,13 @@ reset role;
 
 insert into public.stage08_vote_packs(id,season_id,pack_code,label,vote_quantity,price_ngn,active,test_only)
 values('90000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','test-pack-2','TEST ONLY - 2 votes',2,100,true,true);
+insert into public.stage08_vote_packs(id,season_id,pack_code,label,vote_quantity,price_ngn,active,test_only)
+values('90000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','test-discount-pack','TEST ONLY - discounted 2 votes',2,80,false,true);
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
+select is((select price_per_vote_ngn from public.stage08_vote_pack_admin_view where pack_code='test-discount-pack'),40::numeric,'admin pack view displays discounted per-vote cost');
+select is((select reference_price_per_vote_ngn from public.stage08_vote_pack_admin_view where pack_code='test-discount-pack'),50::numeric,'admin pack view displays the reference price beside pack cost');
+reset role;
 
 insert into public.stage08_vote_rounds(id,season_id,week_number,round_type,status,nominee_user_ids,evictions_scheduled,opens_at,closes_at,show_at)
 values
