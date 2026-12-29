@@ -164,7 +164,7 @@ const { error: speedTapPoolError } = await db.from("season_game_pool").upsert(
 );
 if (speedTapPoolError) throw speedTapPoolError;
 process.stdout.write("Seeding HOH game session...\n");
-const { error: hohSessionError } = await db.from("game_sessions").upsert({
+const { error: hohSessionError } = await db.from("game_sessions").insert({
   season_id: season.id,
   week_number: 1,
   session_type: "hoh",
@@ -172,7 +172,7 @@ const { error: hohSessionError } = await db.from("game_sessions").upsert({
   status: "open",
   opens_at: new Date(Date.now() - 60_000).toISOString(),
   closes_at: new Date(Date.now() + 10 * 60_000).toISOString(),
-}, { onConflict: "season_id,week_number,session_type" });
+});
 if (hohSessionError) throw hohSessionError;
 
 process.stdout.write("Seeding weekly food budget...\n");
