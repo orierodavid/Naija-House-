@@ -9,7 +9,7 @@ function safeProviderPayload(event:any){
  }
  return {event:String(event?.event??"unknown"),data:safe};
 }
-async function findRefund(db:ReturnType<typeof createClient>,data:any){
+async function findRefund(db:any,data:any){
  const transactionReference=String(data.transaction_reference??data.transaction?.reference??"");
  if(!transactionReference) throw new Error("Refund webhook is missing transaction_reference");
  const {data:payment,error:pe}=await db.from("stage08_vote_payments").select("id").eq("payment_reference",transactionReference).maybeSingle();
@@ -38,7 +38,7 @@ async function findRefund(db:ReturnType<typeof createClient>,data:any){
  if(matches.length!==1) throw new Error("Could not uniquely match Paystack refund webhook to a Gist House refund");
  return matches[0];
 }
-async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,event:any,secret:string,sourceHash:string):Promise<boolean>{
+async function processEvent(db:any,inboxId:string,event:any,secret:string,sourceHash:string):Promise<boolean>{
  const data=event?.data??{};
  await db.from("stage08_paystack_webhook_inbox").update({status:"processing",last_error:null}).eq("id",inboxId).neq("status","processed");
  try{
