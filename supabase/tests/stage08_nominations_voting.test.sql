@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(67);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -190,6 +190,12 @@ select public.stage08_finalize_vote_refund((select id from public.stage08_vote_r
 select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-TWO') and entry_type='refund_reversal' and candidate_vote_delta<0),0,'refund after voting closes changes money only and leaves votes counted');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
+select is((select prize_percent from public.stage08_vote_settings where season_id='30000000-0000-4000-8000-000000000001'),5::numeric,'Game Bible prize share starts at five percent');
+select lives_ok($select public.stage08_update_vote_settings('30000000-0000-4000-8000-000000000001','{"prize_percent":7,"free_votes_per_eviction":6}'::jsonb)$,'admin can increase prize share and configure free votes per eviction');
+select is((select prize_percent from public.stage08_vote_settings where season_id='30000000-0000-4000-8000-000000000001'),7::numeric,'admin prize share increase is persisted');
+select is((select free_votes_per_eviction from public.seasons where id='30000000-0000-4000-8000-000000000001'),6::smallint,'admin free votes per eviction setting is persisted');
+select throws_ok($select public.stage08_update_vote_settings('30000000-0000-4000-8000-000000000001','{"prize_percent":4}'::jsonb)$,'23514',null,'admin cannot lower prize share below the Game Bible five percent start');
+select public.stage08_update_vote_settings('30000000-0000-4000-8000-000000000001','{"prize_percent":5,"free_votes_per_eviction":5}'::jsonb);
 select is((public.stage08_calculate_season_prize('30000000-0000-4000-8000-000000000001')->>'prize_amount_kobo')::bigint,500::bigint,'auditable season prize is five percent of net paid vote revenue after refunds');
 reset role;
 select set_config('request.jwt.claim.role','service_role',true);
