@@ -71,6 +71,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 33. `20261230003300_stage08_sync_season_reference_vote_price.sql` — keeps the existing `seasons.vote_price` field synchronized with Stage 8's admin-configured reference price.
 34. `20261230003400_stage08_vote_payment_initialization_lock.sql` — serializes Paystack initialization, prevents concurrent double-tap requests, and adds safe release/admin-reset paths for stale attempts.
 35. `20261230003500_stage08_resolve_stale_payment_init_alert.sql` — resolves the stale-initialization alert when an admin resets a stuck payment lock.
+36. `20261230003600_stage08_sync_season_prize_percent.sql` — synchronizes the Game Bible prize percentage between Stage 8 admin settings and the existing season record.
 
 ## Edge Functions
 
@@ -160,7 +161,7 @@ Live keys, live payments and production paid voting must remain disabled until D
 
 ## Tests added
 
-- `supabase/tests/stage08_nominations_voting.test.sql` — 90 pgTAP assertions covering Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations and missing-save guard, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, discounted pack per-vote display, admin prize/free-vote settings, Paystack initialization lock double-tap behavior, phone uniqueness/privacy, ledger append-only, burst-wide holds, admin burst alerts, group voiding and nominee-total reversals, HOH power expiry, viewer-only rating visibility, and season/reference-price synchronization.
+- `supabase/tests/stage08_nominations_voting.test.sql` — 91 pgTAP assertions covering Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations and missing-save guard, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, discounted pack per-vote display, admin prize/free-vote settings, Paystack initialization lock double-tap behavior, phone uniqueness/privacy, ledger append-only, burst-wide holds, admin burst alerts, group voiding and nominee-total reversals, HOH power expiry, viewer-only rating visibility, and season/reference-price/prize-share synchronization.
 - `supabase/functions/_shared/paystack-signature.test.ts` — valid timestamped signature, multiple v1 signatures, raw-body tampering, stale timestamp and malformed header.
 - `.github/workflows/stage08-security-checks.yml` — clean full migration replay, Stage 8 pgTAP suite, Deno signature tests and Edge Function type checks.
 
