@@ -61,6 +61,8 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 23. `20261230002200_stage08_admin_prize_and_free_vote_settings.sql` — exposes the Game Bible 5% starting prize share and per-eviction free-vote allowance to admin settings; admins may increase the prize share but cannot reduce it below 5%.
 24. `20261230002300_stage08_phone_claim_privacy.sql` — prevents authenticated clients, including admins, from selecting raw verified phone numbers; only user ID and verification timestamp are selectable.
 25. `20261230002400_stage08_require_immunity_save_before_auto_nominations.sql` — prevents immunity nominations from opening until the HOH's saved housemate is confirmed and alerts admins if the save is missing.
+26. `20261230002500_stage08_exact_voting_window_after_tiebreakers.sql` — reserves the final minute before voting for the 60-second nomination tiebreaker and shifts a delayed show to preserve a full 24-hour voting window.
+27. `20261230002600_stage08_voting_window_shift_audit_fix.sql` — records the original scheduled show time and the new time when a delayed voting opening requires a shift.
 
 ## Edge Functions
 
