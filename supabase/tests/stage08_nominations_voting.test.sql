@@ -205,11 +205,12 @@ select is((select count(*)::integer from public.stage08_vote_ledger where source
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
 select is((select prize_percent from public.stage08_vote_settings where season_id='30000000-0000-4000-8000-000000000001'),5::numeric,'Game Bible prize share starts at five percent');
-select lives_ok($select public.stage08_update_vote_settings('30000000-0000-4000-8000-000000000001','{"prize_percent":7,"free_votes_per_eviction":6}'::jsonb)$,'admin can increase prize share and configure free votes per eviction');
+select is((select vote_price from public.seasons where id='30000000-0000-4000-8000-000000000001'),50::numeric,'Game Bible NGN 50 reference price is synced to the season');
+select lives_ok('select public.stage08_update_vote_settings(''30000000-0000-4000-8000-000000000001'',''{"prize_percent":7,"free_votes_per_eviction":6,"vote_price_ngn":60}''::jsonb)','admin can increase prize share, configure free votes and update reference price');
 select is((select prize_percent from public.stage08_vote_settings where season_id='30000000-0000-4000-8000-000000000001'),7::numeric,'admin prize share increase is persisted');
 select is((select free_votes_per_eviction from public.seasons where id='30000000-0000-4000-8000-000000000001'),6::smallint,'admin free votes per eviction setting is persisted');
 select is((select vote_price from public.seasons where id='30000000-0000-4000-8000-000000000001'),60::numeric,'admin reference price update is synced to the season');
-select throws_ok($select public.stage08_update_vote_settings('30000000-0000-4000-8000-000000000001','{"prize_percent":4}'::jsonb)$,'23514',null,'admin cannot lower prize share below the Game Bible five percent start');
+select throws_ok('select public.stage08_update_vote_settings(''30000000-0000-4000-8000-000000000001'',''{"prize_percent":4}''::jsonb)','23514',null,'admin cannot lower prize share below the Game Bible five percent start');
 select public.stage08_update_vote_settings('30000000-0000-4000-8000-000000000001','{"prize_percent":5,"free_votes_per_eviction":5,"vote_price_ngn":50}'::jsonb);
 select is((public.stage08_calculate_season_prize('30000000-0000-4000-8000-000000000001')->>'prize_amount_kobo')::bigint,500::bigint,'auditable season prize is five percent of net paid vote revenue after refunds');
 reset role;
