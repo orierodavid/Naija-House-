@@ -1,12 +1,13 @@
 name: Stage 6 web checks
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/web/**"
       - "packages/shared/**"
       - ".github/workflows/stage06-web-checks.yml"
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: stage06-web-${{ github.ref }}
   cancel-in-progress: false
