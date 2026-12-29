@@ -68,6 +68,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 30. `20261230003000_stage08_burst_alert_aggregate_refresh.sql` — refreshes the alert details as all submissions in a burst are inserted, ensuring the alert contains the complete group.
 31. `20261230003100_stage08_season_wide_burst_hold_scope.sql` — applies IP/device/account burst detection and review holds across the whole season, not just one voting round.
 32. `20261230003200_stage08_hoh_rating_power_expiry.sql` — expires the HOH's rating-move power when the next week becomes current.
+33. `20261230003300_stage08_sync_season_reference_vote_price.sql` — keeps the existing `seasons.vote_price` field synchronized with Stage 8's admin-configured reference price.
 
 ## Edge Functions
 
@@ -157,7 +158,7 @@ Live keys, live payments and production paid voting must remain disabled until D
 
 ## Tests added
 
-- `supabase/tests/stage08_nominations_voting.test.sql` — 85 pgTAP assertions covering Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations and missing-save guard, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, discounted pack per-vote display, admin prize/free-vote settings, phone uniqueness/privacy, ledger append-only, burst-wide holds, admin burst alerts, group voiding and nominee-total reversals, HOH power expiry, and viewer-only rating visibility.
+- `supabase/tests/stage08_nominations_voting.test.sql` — 87 pgTAP assertions covering Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations and missing-save guard, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, discounted pack per-vote display, admin prize/free-vote settings, phone uniqueness/privacy, ledger append-only, burst-wide holds, admin burst alerts, group voiding and nominee-total reversals, HOH power expiry, viewer-only rating visibility, and season/reference-price synchronization.
 - `supabase/functions/_shared/paystack-signature.test.ts` — valid timestamped signature, multiple v1 signatures, raw-body tampering, stale timestamp and malformed header.
 - `.github/workflows/stage08-security-checks.yml` — clean full migration replay, Stage 8 pgTAP suite, Deno signature tests and Edge Function type checks.
 
