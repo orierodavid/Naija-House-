@@ -8,7 +8,7 @@ async function findRefund(db:ReturnType<typeof createClient>,data:any){
  const {data:payment,error:pe}=await db.from("stage08_vote_payments").select("id").eq("payment_reference",transactionReference).maybeSingle();
  if(pe) throw new Error(pe.message);
  if(!payment) throw new Error("Refund webhook payment reference is unknown");
- const refundReference=String(data.refund_reference??"");
+ const refundReference=String(data.refund_reference??data.reference??"");
  if(refundReference){
   const {data:refund,error}=await db.from("stage08_vote_refunds").select("id,provider_refund_id,status,amount_kobo").eq("payment_id",payment.id).eq("provider_refund_id",refundReference).maybeSingle();
   if(error) throw new Error(error.message);
@@ -53,7 +53,7 @@ async function processEvent(db:ReturnType<typeof createClient>,inboxId:string,ev
    const refund=await findRefund(db,data);
    const {error}=await db.rpc("stage08_update_vote_refund_status",{
     p_refund_id:refund.id,p_provider_status:event.event.replace("refund.",""),
-    p_provider_refund_id:String(data.refund_reference??refund.provider_refund_id??"")||null,p_provider_payload:data
+    p_provider_refund_id:String(data.refund_reference??data.reference??refund.provider_refund_id??"")||null,p_provider_payload:data
    });
    if(error) throw new Error(error.message);
   }else if(event.event==="refund.processed"){
