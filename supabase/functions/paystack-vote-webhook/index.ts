@@ -44,6 +44,9 @@ Deno.serve(async(req:Request)=>{
    p_provider_event_key:"charge.success:"+reference+":"+String(tx.id),p_payload:{event:"charge.success",verified:true,transaction_id:tx.id}
   });
   if(error) return new Response("Payment credit failed",{status:409,headers});
+ } else if(event.event==="charge.failed"){
+  const reference=String(data.reference??"");
+  await db.rpc("stage08_mark_vote_payment_failed",{p_reference:reference,p_event_key:"charge.failed:"+reference+":"+String(data.id??"unknown"),p_payload:data});
  } else if(event.event==="refund.processed"){
   const transactionReference=String(data.transaction_reference??data.transaction?.reference??"");
   const refundReference=String(data.refund_reference??data.reference??"");
@@ -57,11 +60,11 @@ Deno.serve(async(req:Request)=>{
   }
  } else if(event.event==="refund.failed"){
   const transactionReference=String(data.transaction_reference??"");
-  const refundReference=String(data.refund_reference??"");
+  const refundReference=String(data.refund_reference??data.reference??"");
   const {data:payment}=await db.from("stage08_vote_payments").select("id").eq("payment_reference",transactionReference).maybeSingle();
   if(payment){
    const {data:refund}=await db.from("stage08_vote_refunds").select("id").eq("payment_id",payment.id).eq("provider_refund_id",refundReference).maybeSingle();
-   if(refund) await db.from("stage08_vote_refunds").update({status:"failed",provider_payload:data}).eq("id",refund.id).eq("status","requested");
+   if(refund) await db.rpc("stage08_mark_vote_refund_failed",{p_refund_id:refund.id,p_payload:data});
   }
  }
  return new Response(JSON.stringify({received:true}),{status:200,headers});
