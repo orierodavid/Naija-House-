@@ -2,12 +2,14 @@ import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 test("guest can view public house updates but participation requires an account", async ({ page }) => {
-  await page.goto("/watch");
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: "Inside Gist House" })).toBeVisible();
   await expect(page.getByText("Guest mode · read only")).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/signup");
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
-  await expect(page.getByRole("link", { name: "Create account to participate" })).toHaveAttribute("href", "/signup");
+  await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(1);
+  await expect(page.locator('[aria-label="Gist House living room from the supplied 3D viewer design"]')).toBeVisible();
   await expect(page.getByText("Guest viewing is read-only.")).toBeVisible();
   await page.goto("/meals");
   await expect(page.getByRole("alert")).toContainText("Sign in to access the house.");
