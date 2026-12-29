@@ -99,7 +99,7 @@ export default function WatchPage() {
               </div>
             </div>
 
-            <section id="rooms" className="space-y-3">
+            <SponsorCarousels placementCode="tv-wall" />\n            <section id="rooms" className="space-y-3">
               <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Explore the house</h2><span className="text-xs text-blue-100/50">Public room guide</span></div>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 {rooms.map((room, index) => <a key={room.name} href="#updates" className="group rounded-xl border border-white/10 bg-[#10244a] p-4 transition hover:border-amber-300/50 hover:bg-[#152d58]"><div className="mb-5 flex h-20 items-center justify-between rounded-lg bg-gradient-to-br from-[#31577b] to-[#132342] px-4"><span className="text-3xl text-amber-200">{room.icon}</span><span className="text-[10px] font-bold tracking-widest text-white/45">0{index+1}</span></div><h3 className="font-bold group-hover:text-amber-200">{room.name}</h3><p className="mt-1 text-xs leading-5 text-blue-100/55">{room.detail}</p></a>)}
@@ -124,7 +124,7 @@ export default function WatchPage() {
               {feed?.housemates?.length ? <ul className="mt-4 space-y-2">{feed.housemates.map((person,index)=><li key={person.name+index} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-3"><span className="text-sm font-semibold">{person.name}{person.title?<span className="block text-xs font-normal text-blue-100/45">{person.title}</span>:null}</span><span className="text-[10px] capitalize text-blue-100/50">{pretty(person.status)}</span></li>)}</ul> : <p className="mt-4 text-sm text-blue-100/55">The public roster appears when a season is live.</p>}
             </section>
 
-            <section id="highlights" className="rounded-2xl border border-white/10 bg-[#0d2043] p-5">
+            <SponsorCarousels placementCode="bedroom-screen" />\n            <SponsorCarousels placementCode="entrance-branding" />\n            <section id="highlights" className="rounded-2xl border border-white/10 bg-[#0d2043] p-5">
               <h2 className="font-extrabold">Chat · Vote · Info</h2>
               <p className="mt-2 text-sm leading-6 text-blue-100/60">You can see public updates as a guest. Participation features are reserved for registered viewers.</p>
               <div className="mt-4 grid grid-cols-3 gap-2">{["Chat","Vote","Info"].map(item=><div key={item} className="rounded-lg border border-white/10 bg-white/5 py-3 text-center text-xs font-bold">{item}<span className="mt-1 block text-[9px] text-amber-200/70">{signedIn?"Account":"Sign up"}</span></div>)}</div>
