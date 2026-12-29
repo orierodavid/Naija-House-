@@ -1,5 +1,7 @@
 begin;
 
+-- Prize share is intentionally unset until an admin configures it; do not invent a payout percentage.
+alter table public.stage08_vote_settings add column if not exists prize_percent numeric(5,2);
 alter table public.stage08_vote_settings drop constraint if exists stage08_vote_settings_prize_percent_check;
 alter table public.stage08_vote_settings add constraint stage08_vote_settings_prize_percent_check
  check(prize_percent between 5 and 100);
