@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(91);
+select plan(92);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -321,6 +321,11 @@ select ok(exists(select 1 from public.stage08_admin_alerts where alert_type='vot
  and (details->>'submission_count')::integer=2),'suspicious burst creates one admin alert with the full group');
 update public.stage08_vote_rounds set status='closed',closes_at=now()-interval '2 seconds',show_at=now()-interval '1 second'
 where id='91000000-0000-4000-8000-000000000005';
+insert into public.stage08_vote_rounds(id,season_id,week_number,round_type,status,nominee_user_ids,evictions_scheduled,opens_at,closes_at,show_at)
+values('91000000-0000-4000-8000-000000000007','30000000-0000-4000-8000-000000000001',7,'eviction','closed',
+ array['10000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000005']::uuid[],
+ 1,now()-interval '1 hour',now()-interval '2 seconds',now()-interval '1 second');
+select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000007')->>'status','blocked','a different week cannot publish while any season-wide review hold remains open');
 select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000005')->>'status','blocked','eviction show cannot publish while any burst hold is open');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
