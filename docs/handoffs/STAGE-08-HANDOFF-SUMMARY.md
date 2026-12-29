@@ -63,6 +63,7 @@ The Stage 8 migrations are additive and numbered after existing migrations:
 25. `20261230002400_stage08_require_immunity_save_before_auto_nominations.sql` — prevents immunity nominations from opening until the HOH's saved housemate is confirmed and alerts admins if the save is missing.
 26. `20261230002500_stage08_exact_voting_window_after_tiebreakers.sql` — reserves the final minute before voting for the 60-second nomination tiebreaker and shifts a delayed show to preserve a full 24-hour voting window.
 27. `20261230002600_stage08_voting_window_shift_audit_fix.sql` — records the original scheduled show time and the new time when a delayed voting opening requires a shift.
+28. `20261230002700_stage08_hold_suspicious_vote_bursts.sql` — groups all submissions in a suspicious IP/device/account burst, supports group review, and appends both balance and nominee-total reversals when a hold is voided.
 
 ## Edge Functions
 
@@ -120,7 +121,7 @@ Proposed defaults, stored as admin settings but not automatically enabled until 
 - At least 5× the rolling baseline and at least 30 submissions in 5 minutes — hold the burst.
 - Five failed webhook signatures from one hashed source within 5 minutes — critical admin alert. Unsigned requests never credit votes; pending payment orders remain uncredited until a valid webhook arrives.
 
-A viewer attempting to cast more than their ledger-derived balance is rejected immediately, not held. Held vote submissions remain visible to admins, are excluded from official counts until released, and block eviction/finale publication while any hold is open.
+A viewer attempting to cast more than their ledger-derived balance is rejected immediately, not held. Every submission in a detected burst is linked to one review group. Held submissions remain visible to admins, are excluded from official results until released, and block eviction/finale publication while any hold is open. Voiding a group appends reversal ledger entries that restore the viewers' balances and subtract the nominee vote totals; original cast rows are never edited.
 
 ### Device identifier limitation
 
@@ -152,7 +153,7 @@ Live keys, live payments and production paid voting must remain disabled until D
 
 ## Tests added
 
-- `supabase/tests/stage08_nominations_voting.test.sql` — 69 pgTAP assertions covering Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations and missing-save guard, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, discounted pack per-vote display, admin prize/free-vote settings, phone uniqueness, ledger append-only and webhook inbox RLS.
+- `supabase/tests/stage08_nominations_voting.test.sql` — 80 pgTAP assertions covering Game Bible eviction plans, private nominations, nomination tie, admin tie choice, immunity auto-nominations and missing-save guard, saved-housemate admin override, HOH exclusion, rating move/privacy, free vote grants for one/two evictions, double-tap vote submission, idempotent checkout, replayed payment credit, refund replay, refund before/after voting closes, receipt, prize calculation, finale tie ranking, eviction tie resolution, Stage 5 tiebreaker participation guard, discounted pack per-vote display, admin prize/free-vote settings, phone uniqueness, ledger append-only, burst-wide holds, group voiding and nominee-total reversals, and webhook inbox RLS.
 - `supabase/functions/_shared/paystack-signature.test.ts` — valid timestamped signature, multiple v1 signatures, raw-body tampering, stale timestamp and malformed header.
 - `.github/workflows/stage08-security-checks.yml` — clean full migration replay, Stage 8 pgTAP suite, Deno signature tests and Edge Function type checks.
 
