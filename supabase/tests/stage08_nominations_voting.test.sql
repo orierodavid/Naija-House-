@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(81);
+select plan(85);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -120,9 +120,19 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
 select lives_ok($$select public.stage08_apply_hoh_rating_move('30000000-0000-4000-8000-000000000001',2,'10000000-0000-4000-8000-000000000003',1)$$,'normal-week HOH can use the +1 rating move');
-select is((select rating from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and housemate_user_id='10000000-0000-4000-8000-000000000003'),51,'HOH rating move is clamped and persisted');
-select throws_ok($$select public.stage08_apply_hoh_rating_move('30000000-0000-4000-8000-000000000001',6,'10000000-0000-4000-8000-000000000003',1)$$,'P0001',null,'immunity week disables HOH rating power');
+select is((select count(*)::integer from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and housemate_user_id='10000000-0000-4000-8000-000000000003'),0,'housemates cannot read the private ratings table');
+select throws_ok($select public.stage08_apply_hoh_rating_move('30000000-0000-4000-8000-000000000001',6,'10000000-0000-4000-8000-000000000003',1)$,'P0001',null,'immunity week disables HOH rating power');
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
+select is((select rating from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and housemate_user_id='10000000-0000-4000-8000-000000000003'),51,'admin can audit the HOH rating move');
+reset role;
+update public.seasons set current_week=3 where id='30000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
+select throws_ok($select public.stage08_apply_hoh_rating_move('30000000-0000-4000-8000-000000000001',2,'10000000-0000-4000-8000-000000000004',1)$,'P0001',null,'HOH rating power expires when the next week becomes current');
+reset role;
+update public.seasons set current_week=2 where id='30000000-0000-4000-8000-000000000001';
 
 insert into public.stage08_vote_packs(id,season_id,pack_code,label,vote_quantity,price_ngn,active,test_only)
 values('90000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','test-pack-2','TEST ONLY - 2 votes',2,100,true,true);
@@ -265,6 +275,12 @@ select set_config('request.jwt.claim.role','service_role',true);
 select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000004')->>'status','published','eviction show publishes only after all holds and ties are resolved');
 select is((select status::text from public.housemates where season_id='30000000-0000-4000-8000-000000000001' and user_id='10000000-0000-4000-8000-000000000002'),'evicted','selected tied nominee is evicted');
 select ok(exists(select 1 from public.stage08_rating_snapshots where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and housemate_user_id='10000000-0000-4000-8000-000000000003' and rating=51),'viewer rating snapshot publishes after the eviction show');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
+select is((select count(*)::integer from public.stage08_rating_snapshots where season_id='30000000-0000-4000-8000-000000000001' and week_number=3),0,'housemates cannot read published rating snapshots');
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated","app_metadata":{"role":"viewer"}}',true);
+select is((select count(*)::integer from public.stage08_rating_snapshots where season_id='30000000-0000-4000-8000-000000000001' and week_number=3),5,'viewers can read all housemate ratings after the show');
+reset role;
 
 select throws_ok($$insert into public.stage08_viewer_phone_claims(user_id,phone_e164,verified_at) values('10000000-0000-4000-8000-000000000008','+2348000000006',now())$$,'23505',null,'one verified phone number cannot be claimed by a second account');
 select throws_ok($$update public.stage08_vote_ledger set metadata='{"tampered":true}' where id=(select id from public.stage08_vote_ledger limit 1)$$,'55000',null,'vote ledger is append-only');
