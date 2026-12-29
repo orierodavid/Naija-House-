@@ -91,11 +91,11 @@ The admin RPCs include `stage08_update_vote_settings` (including `free_votes_per
 - The receipt reports reference, original amount, refunded amount, original votes credited, votes reversed, currency, status and paid timestamp. Only one refund may be pending per payment at a time. If Paystack marks a refund `needs-attention`, the admin retry endpoint sends the customer's bank details directly to Paystack; Gist House does not persist them.
 - `live_payments_enabled` is locked false. The Edge Functions require `sk_test_` and the webhook requires a TEST webhook signing secret. No live key can be used by this implementation.
 
-### Paystack minimum — David confirmation
+### Paystack minimum — confirmed
 
 Paystack's current official Supported Currencies documentation lists Nigeria's general transaction minimum as **NGN 50 (5,000 kobo)**. API amounts are sent in the currency's lowest unit, so NGN 50 is sent as 5,000. This is the general transaction minimum; the current Payment Channels guide does not establish a separate NGN 100 minimum for Pay with Transfers. The implementation therefore allows a single-vote pack at NGN 50 and offers the supported Nigeria channels configured for the merchant: card, bank, bank transfer, USSD and QR. Actual channel availability remains subject to the merchant's Paystack account and channel eligibility.
 
-**David to confirm:** Should a single-vote pack be purchasable at exactly NGN 50 (the documented Paystack minimum), or should the admin enforce a higher minimum checkout for business reasons? Default implementation: allow NGN 50.
+David confirmed NGN 50 per vote. A single-vote pack at exactly NGN 50 is therefore allowed and meets Paystack's documented Nigerian minimum. No separate NGN 100 bank-transfer floor is imposed.
 
 Official references:
 - Paystack Supported Currencies and transaction minimums: https://paystack.com/docs/v2/api/supported-currencies/
@@ -164,5 +164,5 @@ This is backend implementation on branch `stage-08-nominations-voting-release`, 
 - Add the viewer voting/checkout/receipt screens and admin settings/review screens, wired only to the RPC/Edge Function APIs described above.
 - Generate and send the PWA device identifier header.
 - Configure TEST secrets and perform a real Paystack test-mode checkout, webhook replay, partial/full refund and receipt verification.
-- Resolve David's checkout-channel decision and fraud-threshold approvals.
+- Obtain David's approval of the proposed fraud-review thresholds.
 - Obtain explicit legal clearance before any live-mode release.
