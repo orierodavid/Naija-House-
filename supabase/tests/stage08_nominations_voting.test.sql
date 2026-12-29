@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(87);
+select plan(90);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -161,6 +161,10 @@ reset role;
 
 select set_config('request.jwt.claim.role','service_role',true);
 select public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000006','91000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','TEST-VOTE-ONE');
+select is((public.stage08_claim_vote_payment_initialization((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE')->>'claimed')::boolean,true,'first checkout tap claims the Paystack initialization lock');
+select is((public.stage08_claim_vote_payment_initialization((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE')->>'claimed')::boolean,false,'second checkout tap cannot initialize Paystack again while first is in progress');
+select public.stage08_set_vote_payment_authorization((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE'),'https://checkout.paystack.com/test');
+select is(public.stage08_claim_vote_payment_initialization((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE')->>'authorization_url','https://checkout.paystack.com/test','subsequent checkout tap reuses the persisted authorization URL');
 select is((public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000006','91000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','TEST-VOTE-ONE-RETRY')).id,(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE')::uuid,'checkout double-tap returns the original payment');
 select public.stage08_credit_vote_payment('TEST-VOTE-ONE','10001',10000,'NGN','charge.success:TEST-VOTE-ONE:10001','{"test":true}');
 select public.stage08_credit_vote_payment('TEST-VOTE-ONE','10001',10000,'NGN','charge.success:TEST-VOTE-ONE:10001','{"test":true}');
