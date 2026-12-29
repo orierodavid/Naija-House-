@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(81);
 
 select is(public.stage08_default_eviction_plan(8,15,5),array[0,1,1,2,2,2,2,0]::integer[],'8-week eviction plan matches the Game Bible');
 select is(public.stage08_default_eviction_plan(6,15,5),array[0,2,2,3,3,0]::integer[],'6-week eviction plan matches the Game Bible');
@@ -289,6 +289,9 @@ select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000005','930
 reset role;
 select is((select count(*)::integer from public.stage08_vote_review_holds where round_id='91000000-0000-4000-8000-000000000005' and status='open'),2,'both submissions in the suspicious burst are held');
 select is((select count(distinct review_group_id)::integer from public.stage08_vote_review_holds where round_id='91000000-0000-4000-8000-000000000005' and status='open'),1,'burst submissions share one admin review group');
+select ok(exists(select 1 from public.stage08_admin_alerts where alert_type='vote_burst_held'
+ and details->>'review_group_id'=(select review_group_id::text from public.stage08_vote_review_holds where round_id='91000000-0000-4000-8000-000000000005' limit 1)
+ and (details->>'submission_count')::integer=2),'suspicious burst creates one admin alert with the full group');
 update public.stage08_vote_rounds set status='closed',closes_at=now()-interval '2 seconds',show_at=now()-interval '1 second'
 where id='91000000-0000-4000-8000-000000000005';
 select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000005')->>'status','blocked','eviction show cannot publish while any burst hold is open');
