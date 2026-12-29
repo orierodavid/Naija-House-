@@ -54,3 +54,36 @@ $$;
 
 revoke all on function public.get_public_house_feed() from public, authenticated;
 grant execute on function public.get_public_house_feed() to anon, authenticated;
+
+
+-- New self-registered accounts are viewers by default. app_metadata is
+-- server-controlled; the signup form cannot grant itself housemate/admin.
+create or replace function public.assign_default_viewer_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update auth.users
+  set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+    || jsonb_build_object('role', 'viewer')
+  where id = new.id
+    and not (coalesce(raw_app_meta_data, '{}'::jsonb) ? 'role');
+  return new;
+end;
+$$;
+
+revoke all on function public.assign_default_viewer_role() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_created_default_viewer on auth.users;
+create trigger on_auth_user_created_default_viewer
+after insert on auth.users
+for each row execute function public.assign_default_viewer_role();
+
+-- Existing accounts without a server-assigned role are read-only viewers
+-- until an administrator explicitly changes their app_metadata role.
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+  || jsonb_build_object('role', 'viewer')
+where not (coalesce(raw_app_meta_data, '{}'::jsonb) ? 'role');
