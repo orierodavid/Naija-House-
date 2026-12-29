@@ -22,6 +22,7 @@ for (const account of accounts) {
     email: account.email,
     password,
     email_confirm: true,
+    user_metadata: { username: account.email.split("@")[0].replace(/[^A-Za-z0-9_]/g, "_") },
     app_metadata: { role: account.role },
   });
   if (error) throw new Error(`Could not create local test user ${account.email}: ${error.message}`);
