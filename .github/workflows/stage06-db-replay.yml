@@ -24,23 +24,11 @@ jobs:
       - name: Start clean local Supabase stack
         run: supabase start
 
-      - name: Replay every migration on an empty database
-        shell: bash
-        run: |
-          # The migration replay can finish successfully while the local Storage
-          # health endpoint is still starting. Retry the local reset on transient
-          # post-replay service timeouts; migrations remain fully replayed each run.
-          for attempt in 1 2 3; do
-            if supabase db reset --local --yes; then
-              exit 0
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              echo "Clean database replay failed after 3 attempts."
-              exit 1
-            fi
-            echo "Local Supabase service is still starting; retrying in 15 seconds..."
-            sleep 15
-          done
+      - name: Replay every migration on the empty CI database
+        run: supabase migration up --local
+
+      - name: Verify migration state
+        run: supabase migration list --local
 
       - name: Run SQL database tests
         run: supabase test db --local supabase/tests/stage06_chores_cooking.test.sql
