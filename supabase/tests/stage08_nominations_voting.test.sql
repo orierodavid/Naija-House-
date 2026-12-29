@@ -70,7 +70,7 @@ select is(pg_get_function_result('public.stage08_apply_hoh_rating_move(uuid,smal
 select is((select count(*)::integer from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and rating=50),5,'all five fixture housemates start at rating 50');
 
 select set_config('request.jwt.claim.role','service_role',true);
-select public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',2);
+select public.stage08_open_nomination_round('30000000-0000-4000-8000-000000000001',2::smallint);
 update public.stage08_nomination_rounds set opens_at=clock_timestamp()-interval '5 minutes',closes_at=clock_timestamp()+interval '10 minutes'
 where season_id='30000000-0000-4000-8000-000000000001' and week_number=2;
 
