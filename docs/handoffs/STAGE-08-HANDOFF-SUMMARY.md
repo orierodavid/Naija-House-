@@ -95,10 +95,11 @@ The admin RPCs include `stage08_update_vote_settings` (including `free_votes_per
 
 Paystack's current official Supported Currencies documentation lists Nigeria's general transaction minimum as **NGN 50 (5,000 kobo)**. API amounts are sent in the currency's lowest unit, so NGN 50 is sent as 5,000. This is the general transaction minimum; the current Payment Channels guide does not establish a separate NGN 100 minimum for Pay with Transfers. The implementation therefore allows a single-vote pack at NGN 50 and offers the supported Nigeria channels configured for the merchant: card, bank, bank transfer, USSD and QR. Actual channel availability remains subject to the merchant's Paystack account and channel eligibility.
 
-David confirmed NGN 50 per vote. A single-vote pack at exactly NGN 50 is therefore allowed and meets Paystack's documented Nigerian minimum. No separate NGN 100 bank-transfer floor is imposed.
+David confirmed NGN 50 per vote. A single-vote pack at exactly NGN 50 is allowed and meets Paystack's general Nigerian minimum. Paystack separately rejects Pay with Transfers transactions below NGN 100, so the initializer omits only `bank_transfer` for checkouts below NGN 100; card, bank, USSD and QR remain available where enabled for the merchant. At NGN 100 and above, `bank_transfer` is included.
 
 Official references:
 - Paystack Supported Currencies and transaction minimums: https://paystack.com/docs/v2/api/supported-currencies/
+- Paystack transaction error for Pay with Transfers below NGN 100: https://paystack.com/docs/api/errors/transaction/
 - Paystack payment channels: https://paystack.com/docs/payments/payment-channels/
 - Paystack refunds: https://paystack.com/docs/api/refund/
 
