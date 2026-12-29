@@ -31,7 +31,7 @@ export default function SignupPage() {
       <section className="w-full max-w-md rounded-3xl border border-white/15 bg-[#10265e] p-7 shadow-2xl">
         <Link href="/" className="text-sm font-bold text-amber-300">← Gist House</Link>
         <h1 className="mt-5 text-3xl font-black">Join Gist House</h1>
-        <p className="mt-2 text-sm text-blue-100/70">Create your account to enter the experience.</p>
+        <p className="mt-2 text-sm text-blue-100/70">Create a free viewer account to vote, chat, rate meals and participate. Housemate and admin access is assigned separately.</p>
         <form className="mt-6 space-y-4" onSubmit={submit}>
           <label className="block text-sm font-semibold">Email
             <input className="mt-2 w-full rounded-xl border border-white/15 bg-[#071638] p-3 text-white outline-none focus:border-amber-300" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
