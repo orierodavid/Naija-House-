@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/functions/**"
       - "supabase/tests/stage08_*"
+      - "docs/handoffs/STAGE-08-HANDOFF-SUMMARY.md"
       - ".github/workflows/stage08-security-checks.yml"
   push:
     branches: [stage-08-nominations-voting]
