@@ -24,10 +24,6 @@ select '30000000-0000-4000-8000-000000000001',g,
  (date_trunc('week',now())+(g-1)*interval '7 days')::timestamptz
 from generate_series(1,8) g;
 
--- Seed the explicit eight-week Game Bible eviction plan for this isolated fixture.
-insert into public.stage08_eviction_plan(season_id,week_number,evictions_scheduled)
-select '30000000-0000-4000-8000-000000000001',week_number,evictions_scheduled
-from unnest(array[0,1,1,2,2,2,2,0]::integer[]) with ordinality as p(evictions_scheduled,week_number);
 
 insert into public.characters(id,slug,name,title,trait_group,chaos,charm,strategy,temper,crazy_part,catchphrase,catalog_version,active)
 values
