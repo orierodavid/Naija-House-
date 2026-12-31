@@ -133,12 +133,6 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
 select is((select rating from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and housemate_user_id='10000000-0000-4000-8000-000000000003'),51::smallint,'admin can audit the HOH rating move');
 reset role;
-update public.seasons set current_week=3 where id='30000000-0000-4000-8000-000000000001';
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
-select throws_ok('select public.stage08_apply_hoh_rating_move(''30000000-0000-4000-8000-000000000001'',2::smallint,''10000000-0000-4000-8000-000000000004'',1::smallint)','P0001',null,'HOH rating power expires when the next week becomes current');
-reset role;
-update public.seasons set current_week=2 where id='30000000-0000-4000-8000-000000000001';
 
 insert into public.stage08_vote_packs(id,season_id,pack_code,label,vote_quantity,price_ngn,active,test_only)
 values('90000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','test-pack-2','TEST ONLY - 2 votes',2,100,true,true);
@@ -286,6 +280,14 @@ select lives_ok(format('select public.stage08_resolve_tiebreaker_admin(%L,%L,%L)
 reset role;
 select set_config('request.jwt.claim.role','service_role',true);
 select is(public.stage08_run_eviction_show('91000000-0000-4000-8000-000000000004')->>'status','published','eviction show publishes only after all holds and ties are resolved');
+
+-- Advance only after the real week-3 eviction result is published; the guard must remain active.
+update public.seasons set current_week=4 where id='30000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
+select throws_ok('select public.stage08_apply_hoh_rating_move(''30000000-0000-4000-8000-000000000001'',3::smallint,''10000000-0000-4000-8000-000000000004'',1::smallint)','P0001',null,'HOH rating power expires after the published week advances');
+reset role;
+update public.seasons set current_week=3 where id='30000000-0000-4000-8000-000000000001';
 select is((select status::text from public.housemates where season_id='30000000-0000-4000-8000-000000000001' and user_id='10000000-0000-4000-8000-000000000002'),'evicted','selected tied nominee is evicted');
 select ok(exists(select 1 from public.stage08_rating_snapshots where season_id='30000000-0000-4000-8000-000000000001' and week_number=3 and housemate_user_id='10000000-0000-4000-8000-000000000003' and rating=51),'viewer rating snapshot publishes after the eviction show');
 set local role authenticated;
