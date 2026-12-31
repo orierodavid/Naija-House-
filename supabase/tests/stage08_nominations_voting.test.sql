@@ -125,18 +125,18 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
-select lives_ok($$select public.stage08_apply_hoh_rating_move('30000000-0000-4000-8000-000000000001',2,'10000000-0000-4000-8000-000000000003',1)$$,'normal-week HOH can use the +1 rating move');
+select lives_ok($$select public.stage08_apply_hoh_rating_move('30000000-0000-4000-8000-000000000001',2::smallint,'10000000-0000-4000-8000-000000000003',1::smallint)$$,'normal-week HOH can use the +1 rating move');
 select is((select count(*)::integer from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and housemate_user_id='10000000-0000-4000-8000-000000000003'),0,'housemates cannot read the private ratings table');
-select throws_ok('select public.stage08_apply_hoh_rating_move(''30000000-0000-4000-8000-000000000001'',6,''10000000-0000-4000-8000-000000000003'',1)','P0001',null,'immunity week disables HOH rating power');
+select throws_ok('select public.stage08_apply_hoh_rating_move(''30000000-0000-4000-8000-000000000001'',6::smallint,''10000000-0000-4000-8000-000000000003'',1::smallint)','P0001',null,'immunity week disables HOH rating power');
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
-select is((select rating from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and housemate_user_id='10000000-0000-4000-8000-000000000003'),51,'admin can audit the HOH rating move');
+select is((select rating from public.stage08_housemate_ratings where season_id='30000000-0000-4000-8000-000000000001' and housemate_user_id='10000000-0000-4000-8000-000000000003'),51::smallint,'admin can audit the HOH rating move');
 reset role;
 update public.seasons set current_week=3 where id='30000000-0000-4000-8000-000000000001';
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","app_metadata":{"role":"housemate"}}',true);
-select throws_ok('select public.stage08_apply_hoh_rating_move(''30000000-0000-4000-8000-000000000001'',2,''10000000-0000-4000-8000-000000000004'',1)','P0001',null,'HOH rating power expires when the next week becomes current');
+select throws_ok('select public.stage08_apply_hoh_rating_move(''30000000-0000-4000-8000-000000000001'',2::smallint,''10000000-0000-4000-8000-000000000004'',1::smallint)','P0001',null,'HOH rating power expires when the next week becomes current');
 reset role;
 update public.seasons set current_week=2 where id='30000000-0000-4000-8000-000000000001';
 
