@@ -1,0 +1,7 @@
+project_id = "gist-house"
+
+[db]
+major_version = 17
+
+[functions.paystack-vote-webhook]
+verify_jwt = false
