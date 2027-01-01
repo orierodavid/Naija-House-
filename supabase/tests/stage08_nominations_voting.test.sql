@@ -160,10 +160,8 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','[{"nominee_user_id":"10000000-0000-4000-8000-000000000002","votes":1}]'::jsonb)->>'status'),'accepted','viewer first vote submission is accepted');
 select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','[{"nominee_user_id":"10000000-0000-4000-8000-000000000002","votes":1}]'::jsonb)->>'status'),'duplicate','double-tap with the same idempotency key is not counted twice');
 select is((select count(*)::integer from public.stage08_vote_ledger where round_id='91000000-0000-4000-8000-000000000001' and user_id='10000000-0000-4000-8000-000000000006' and entry_type='cast'),1,'double-tap creates exactly one cast ledger entry');
-select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002','[{"nominee_user_id":"10000000-0000-4000-8000-000000000003","votes":5}]'::jsonb)->>'status'),'accepted','viewer can spend free and purchased votes in the same round');
-reset role;
 
-select set_config('request.jwt.claim.role','service_role',true);
+-- Credit the test-only purchase before spending beyond the four remaining free votes.
 select public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000006','91000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','TEST-VOTE-ONE');
 select is(((public.stage08_claim_vote_payment_initialization((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE'))->>'claimed')::boolean),true,'first checkout tap claims the Paystack initialization lock');
 select is(((public.stage08_claim_vote_payment_initialization((select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE'))->>'claimed')::boolean),false,'second checkout tap cannot initialize Paystack again while first is in progress');
@@ -173,6 +171,11 @@ select is((public.stage08_create_vote_payment('10000000-0000-4000-8000-000000000
 select public.stage08_credit_vote_payment('TEST-VOTE-ONE','10001',10000,'NGN','charge.success:TEST-VOTE-ONE:10001','{"test":true}');
 select public.stage08_credit_vote_payment('TEST-VOTE-ONE','10001',10000,'NGN','charge.success:TEST-VOTE-ONE:10001','{"test":true}');
 select is((select count(*)::integer from public.stage08_vote_ledger where source_payment_id=(select id from public.stage08_vote_payments where payment_reference='TEST-VOTE-ONE') and entry_type='purchase_credit'),1,'replayed successful webhook credits a payment only once');
+select is((public.stage08_cast_votes('91000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002','[{"nominee_user_id":"10000000-0000-4000-8000-000000000003","votes":5}]'::jsonb)->>'status'),'accepted','viewer can spend free and purchased votes in the same round');
+reset role;
+
+select set_config('request.jwt.claim.role','service_role',true);
+
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","app_metadata":{"role":"admin"}}',true);
